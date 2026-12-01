@@ -51,6 +51,9 @@ set.
     records the approved and delivered field contract and constants for task
     2.1.2, including their local and hosted verification.
 
+  - [Document the conventions-only usage pattern](execplans/2-1-3-document-the-conventions-only-usage-pattern.md)
+    proposes the approval-gated user-guide walkthrough for task 2.1.3.
+
 ## Product and design
 
 - [Terms of reference](terms-of-reference.md) defines the problem space,
