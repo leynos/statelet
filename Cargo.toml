@@ -2,6 +2,7 @@
 name = "statelet"
 version = "0.1.0"
 edition = "2024"
+publish = false
 description = "Transition-boundary macros for ordinary Rust state machines"
 license = "ISC"
 repository = "https://github.com/leynos/statelet"
