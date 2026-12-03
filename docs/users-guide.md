@@ -194,8 +194,8 @@ particular boundary must configure that subscriber and observe it.
 ### Keep helpers application-local
 
 A real boundary often delegates part of its work. A helper may classify a
-project-owned decision, such as `Decision::label` returning `"stay"`, or it may
-record a bounded value on the span.
+project-owned decision through a method that returns a stable label for each
+variant, or it may record a bounded value on the span.
 
 Prefer a label-only helper where it avoids an implicit dependency on the
 current span. A helper that records performs an explicit side effect through

@@ -237,10 +237,12 @@ witnesses and negative controls. The undeclared field must be absent despite an
 attempted record, and the early-return case must return an error while the late
 field is absent. Doctests alone do not prove capture. The fixtures are separate
 from the published example; review that the recipe describes only their shared
-field contract, not equivalence of arbitrary application logic. Filtered-parent
-and nested-helper targeting are upstream-interface assumptions checked against
-ADR 0008 and source guidance, not experimentally established by these
-scenarios. Retain that coverage limit.
+field contract, not equivalence of arbitrary application logic. The
+filtered-parent hazard has one specific capture test, where a late record
+reaches an enabled ancestor, but that test does not establish a general
+targeting guarantee. Nested-helper targeting remains an upstream-interface
+assumption checked against ADR 0008 and source guidance. Retain those coverage
+limits.
 
 V3 discharges C4: review every proposed recommendation against ADR 0008 and
 check that the linked example still uses `skip_all` and explicit safe labels.
@@ -472,6 +474,14 @@ persisted data migration exists.
       `make test` ran 440 nextest tests, 3 doctests, 515 workflow tests plus
       5 subtests, 3 topology boundary tests, and 18 feature-matrix boundary
       tests. Logs are `/tmp/statelet-213-ep-m2-candidate-2-*.out`.
+- [x] 2026-12-03: ExecPlan completeness assessment returned one valid
+      deviation: the user guide named the `Decision::label` test fixture,
+      which the approved plan reserved for developer guidance. Removed the
+      fixture name and corrected V2's filtered-parent evidence description.
+- [x] 2026-12-03: Repair candidate gates passed sequentially: check-fmt,
+      markdownlint (including spelling), nixie, lint, typecheck, test,
+      check-topology, feature-matrix, and the no-default-features doctests.
+      Logs are `/tmp/statelet-213-ep-m2-candidate-3-*.out`.
 
 ## Surprises & discoveries
 
@@ -536,6 +546,13 @@ syntax instead of a `mapsplice` structural edit. The only intended change is
 the checklist state; `mapsplice` either fails closed on the downstream
 `Requires 2.1.3` references or rewrites unrelated spacing, so no structural
 edit is justified.
+
+D7, 2026-12-03: The hosted ExecPlan completeness assessment's single finding
+was applied. The user guide now describes a label-only helper generically
+instead of naming the `Decision::label` fixture, and V2 distinguishes the
+specific filtered-parent capture test from a general targeting guarantee. The
+assessment's clarification matches `capture_tests.rs` and does not change the
+documented contract.
 
 ## Outcomes & retrospective
 
