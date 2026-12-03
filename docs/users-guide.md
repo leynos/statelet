@@ -125,6 +125,120 @@ is a breaking change. Whether Statelet publishes at all is still
 [ADR 0003](adrs/adr-0003-record-the-v0-1-exit-register.md)'s decision, so no
 release promise attaches to the names yet.
 
+## Conventions-only usage pattern
+
+A conventions-only application needs no macro and enables no Statelet feature.
+It keeps the boundary function it already has, gives its state an explicit
+`StateName` label, and records the contracted fields from plain
+`#[tracing::instrument]`. The complete, compiled example is the
+[`statelet::fields` Rustdoc example](../src/fields.rs); this walkthrough
+follows its identifiers rather than copying its source, so the executable
+example keeps one maintained home.
+
+### Mark the boundary
+
+Keep the application's own function and return type. The example's
+`handle_line` returns `Result<&'static str, &'static str>` and decides whether
+to keep or reject a row; neither Statelet nor `tracing` owns that decision.
+
+Implement `StateName` for the application-owned state with an explicit literal,
+so `Mode::Normalize` reports `"Normalize"`. An explicit literal makes a rename
+and its label change one deliberate edit; the
+[naming section](#naming-a-state-without-debug) explains the label rules.
+
+Add plain
+[`#[tracing::instrument(skip_all, fields(...))]`](https://docs.rs/tracing/latest/tracing/attr.instrument.html)
+to the boundary. Declare the entry fields when the span is created:
+`transition.name` as `"handle_line"`, `transition.state.before` from
+`mode.state_name()`, and `transition.event` as the low-cardinality class
+`"table_row"` rather than the raw row. Declare `transition.outcome` and
+`transition.error` as `tracing::field::Empty`, because the body records them
+only after it decides. An infallible boundary omits `transition.error`
+entirely. A value recorded for a field that was not declared is discarded
+silently, and `skip_all` keeps unlisted arguments such as the raw input out of
+the span.
+
+The example names its fields through the exported constants in braced form;
+dotted literals remain an equal alternative. The
+[field reference](#transition-tracing-fields) above states the compatibility
+requirements for both forms, and
+[ADR 0008](adrs/adr-0008-publish-the-transition-tracing-field-contract.md) is
+the single statement of each field's meaning, presence, and value rules.
+
+### Read the two observations
+
+The example makes two calls and asserts their return values.
+
+On success, `handle_line(&Mode::Normalize, false)` records the entry fields,
+then records `transition.outcome` as `"stay"` and returns `Ok("stay")`.
+
+On failure, `handle_line(&Mode::Normalize, true)` records the same entry
+fields, then records `transition.error` as the bounded category
+`"unterminated_row"` and returns `Err("unterminated_row")`. This example
+records no outcome on the error path; the contract does not require that
+choice, and a boundary may record both.
+
+Recording happens in the function body before it returns, so a `?` or an early
+return can leave a declared field absent even though the call failed. Absence
+means only that the boundary did not capture the field: it never implies
+success or failure, and no alert should depend on a missing field alone.
+
+The `assert_eq!` calls prove that the function returns the labels it also
+records. They are not subscriber evidence, because nothing in the example
+inspects the created span. The repository's integration suite captures real
+spans and checks the same fields, and the
+[developer guide](developers-guide.md#transition-field-contract) explains that
+evidence. A reader who needs proof that a particular subscriber captures a
+particular boundary must configure that subscriber and observe it.
+
+### Keep helpers application-local
+
+A real boundary often delegates part of its work. A helper may classify a
+project-owned decision through a method that returns a stable label for each
+variant, or it may record a bounded value on the span.
+
+Prefer a label-only helper where it avoids an implicit dependency on the
+current span. A helper that records performs an explicit side effect through
+`tracing::Span::current()`, so its documentation and its callers must state
+which span it targets. When the subscriber's filter disables the boundary's own
+span, that call can reach an enclosing span that declares the same field.
+
+These helpers belong to the application. Statelet publishes no outcome type,
+recorder, or shared utility for them, and none should be extracted from an
+application into this crate.
+
+### Bring your own `tracing`
+
+Statelet's runtime API is the `StateName` trait and the `statelet::fields`
+constants. The application brings its own `tracing` dependency and subscriber:
+this crate installs no global recorder or subscriber, and a boundary is
+observable only when the application enables its span. There is no `macros`
+feature to turn on or off, and the workspace ships no `statelet-macros` package.
+
+Two `tracing` details are worth separating from the contract.
+[`#[instrument(err)]`](https://docs.rs/tracing/latest/tracing/attr.instrument.html)
+emits a separate `ERROR`-level event carrying the error's rendered `Display`
+output, or `Debug` output when `err(Debug)` is selected. It does not fill
+`transition.error` and does not replace a bounded category; do not enable it
+where that rendering could expose sensitive error text. `otel.name` belongs to
+the optional `tracing-opentelemetry` exporter integration: it overrides the
+span name sent to an exporter, is not one of Statelet's five fields, and is not
+required by this recipe. No exporter configuration or OpenTelemetry status
+behaviour is prescribed here.
+
+### Decide whether to go further
+
+If stable state names and these five fields solve the observation problem, stop
+at this pattern. That outcome is a success, and
+[ADR 0003](adrs/adr-0003-record-the-v0-1-exit-register.md) keeps it as one of
+the v0.1 exits. Design [§11.2](design.md#112-baseline-comparison) defines the
+baseline comparison that must be recorded before a macro is justified; macro
+and publication work remains evidence-gated.
+
+The example's vocabulary is `mdtablefix`-shaped but illustrative: it is not
+evidence from the real parser. The real integration baseline starts at
+[roadmap task 2.2.1](roadmap.md#22-apply-the-non-macro-baseline-to-mdtablefix).
+
 ## Quick start
 
 Install `rustup` and `uv` before running the validation entrypoint. Follow the

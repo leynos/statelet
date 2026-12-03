@@ -6,7 +6,8 @@ set.
 ## Project guides
 
 - [User guide](users-guide.md) explains the current user-facing Statelet
-  status, expected user model, and design signposts.
+  status, expected user model, conventions-only boundary walkthrough, and
+  design signposts.
 - [Developer guide](developers-guide.md) explains the local workflow and
   implementation tooling for contributors.
 - [Repository layout](repository-layout.md) explains the generated project's
@@ -50,6 +51,10 @@ set.
   - [Publish the transition tracing field contract](execplans/2-1-2-transition-tracing-field-contract.md)
     records the approved and delivered field contract and constants for task
     2.1.2, including their local and hosted verification.
+
+  - [Document the conventions-only usage pattern](execplans/2-1-3-document-the-conventions-only-usage-pattern.md)
+    records the approved and delivered user-guide walkthrough for task 2.1.3,
+    including its local verification.
 
 ## Product and design
 

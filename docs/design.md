@@ -511,6 +511,13 @@ Before implementing `statelet-macros`, build the `mdtablefix` baseline without
 - `#[tracing::instrument(fields(...))]`;
 - a project-local outcome enum if the code already benefits from one.
 
+Roadmap task 2.1.3 publishes a conventions-only usage walkthrough for exactly
+that baseline, in the
+[user guide](users-guide.md#conventions-only-usage-pattern). The walkthrough
+links to the complete example already compiled and executed in `src/fields.rs`;
+it does not copy the Rust source into Markdown, so the executable example keeps
+one maintained home.
+
 The macro gate passes only if the design note can state, in one paragraph, what
 `#[transition]` adds over that baseline. Acceptable added value includes
 removing repeated field capture, preventing field-name drift, preserving
