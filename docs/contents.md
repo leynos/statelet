@@ -53,7 +53,8 @@ set.
     2.1.2, including their local and hosted verification.
 
   - [Document the conventions-only usage pattern](execplans/2-1-3-document-the-conventions-only-usage-pattern.md)
-    proposes the approval-gated user-guide walkthrough for task 2.1.3.
+    records the approved and delivered user-guide walkthrough for task 2.1.3,
+    including its local verification.
 
 ## Product and design
 

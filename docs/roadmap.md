@@ -127,7 +127,7 @@ of any later macro. See design.md §§3.1-3.2, 6.1, 9, and 10.
   - Success: downstream examples can use the same fields with ordinary
     `#[tracing::instrument(fields(...))]`.
   - See design.md §9.
-- [ ] 2.1.3. Document the conventions-only usage pattern.
+- [x] 2.1.3. Document the conventions-only usage pattern.
   - Requires 2.1.1 and 2.1.2.
   - Provide a user-facing example that marks a transition boundary without
     `statelet-macros`.

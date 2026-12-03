@@ -1,6 +1,6 @@
 # Document the conventions-only usage pattern (2.1.3)
 
-Status: APPROVED — implementation authorized 2026-12-03.
+Status: IMPLEMENTED — 2026-12-03; PR delivery pending.
 
 Branch: `2-1-3-document-the-conventions-only-usage-pattern`.
 
@@ -461,7 +461,17 @@ persisted data migration exists.
       ran 440 nextest tests, 3 doctests, 515 workflow tests plus 5 subtests,
       3 topology boundary tests, and 18 feature-matrix boundary tests. Logs
       are `/tmp/statelet-213-ep-m1-candidate-1-*.out`.
-- [ ] EP-M2: Acceptance reconciliation and roadmap completion.
+- [x] 2026-12-03: EP-M2 reconciled the complete diff, ticked roadmap 2.1.3
+      with the existing completed-item syntax, and updated the documentation
+      index. `mapsplice` could not perform the checkbox toggle safely (see
+      Surprises & discoveries).
+- [x] 2026-12-03: EP-M2 candidate gates passed sequentially at HEAD
+      `35ac868` plus the EP-M2 working tree: check-fmt, markdownlint
+      (including spelling), nixie, lint, typecheck, test, check-topology,
+      feature-matrix, and `cargo test --workspace --doc --no-default-features`.
+      `make test` ran 440 nextest tests, 3 doctests, 515 workflow tests plus
+      5 subtests, 3 topology boundary tests, and 18 feature-matrix boundary
+      tests. Logs are `/tmp/statelet-213-ep-m2-candidate-2-*.out`.
 
 ## Surprises & discoveries
 
@@ -479,6 +489,15 @@ does not establish any new Statelet contract or exporter behaviour. The upstream
 [`tracing-opentelemetry` documentation](https://docs.rs/tracing-opentelemetry/latest/tracing_opentelemetry/)
 was also checked: `otel.name` is an integration-specific override of the span
 name sent to OpenTelemetry exporters, not a required Statelet field.
+
+The installed `mapsplice` fails `replace docs/roadmap.md 2.1.3 ...` with
+`dependency anchor 2.1.3 was not found in the target roadmap`, because tasks
+2.2.1 and 6.2.1 carry `Requires 2.1.3` and reference resolution runs after the
+anchor is removed. `insert --after 2.1.2` succeeds but inserts blank lines
+between tasks and their sub-bullets and re-indents unrelated sub-bullets in
+2.2.1 and 6.2.1. Neither is acceptable churn for a one-character state change,
+so roadmap 2.1.3 was ticked with the existing `- [x]` syntax and no numbering
+or dependency reference changed.
 
 ## Decision log
 
@@ -512,6 +531,12 @@ the new prose and later `mdtablefix --check` runs are clean; the long inline
 documentation links exceed 80 columns only where Markdown lint's non-strict
 line-length mode permits an unwrappable link.
 
+D6, 2026-12-03: Tick roadmap 2.1.3 with the repository's existing checkbox
+syntax instead of a `mapsplice` structural edit. The only intended change is
+the checklist state; `mapsplice` either fails closed on the downstream
+`Requires 2.1.3` references or rewrites unrelated spacing, so no structural
+edit is justified.
+
 ## Outcomes & retrospective
 
 The reviewed planning outcome is a documentation-only recipe reusing the
@@ -527,8 +552,25 @@ were not failures. Whitaker emitted an unused Cargo configuration-key warning
 for `unstable.embed-metadata` on its managed toolchain, but completed normally.
 Logs are `/tmp/statelet-213-planning-lint.out` and
 `/tmp/statelet-213-planning-test.out`. Final prose checks and publication
-results belong in the draft PR validation record. Implementation outcomes
-remain pending explicit approval and execution.
+results belong in the draft PR validation record.
+
+Implementation was authorized on 2026-12-03. EP-M1 added the user-guide
+walkthrough, the design and developer-guide cross-links, and the contents
+entry. EP-M2 reconciled the complete diff, ticked roadmap 2.1.3, and confirmed
+that no runtime API, dependency, feature, macro, or parser change was
+introduced. The work reuses the existing compiled example and captured-span
+suite; no formal proof obligation applies because the change introduces no
+algorithm or invariant. Residual limits: the example is illustrative rather than
+`mdtablefix` evidence, filtered-parent and nested-helper targeting remain
+upstream-interface assumptions, and roadmap 2.2 remains open.
+
+Post-EP-M2 candidate gates passed on 2026-12-03 at HEAD `35ac868` plus the
+EP-M2 working tree: check-fmt, markdownlint (including spelling), nixie, lint,
+typecheck, test, check-topology, feature-matrix, and the no-default-features
+doctests. `make test` ran 440 nextest tests, 3 doctests, 515 workflow tests
+plus 5 subtests, 3 topology boundary tests, and 18 feature-matrix boundary
+tests. Logs are `/tmp/statelet-213-ep-m2-candidate-2-*.out`. Hosted CI and
+review evidence belong to the PR record.
 
 ## Revision note
 
@@ -540,3 +582,6 @@ remain pending explicit approval and execution.
 
 - 2026-12-01: Recorded successful planning gates and the shared-build delay;
   no implementation scope or acceptance criterion changed.
+
+- 2026-12-03: Marked approved; EP-M1 delivered the walkthrough and EP-M2
+  completed the roadmap and index reconciliation.
