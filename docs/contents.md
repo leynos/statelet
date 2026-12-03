@@ -6,7 +6,8 @@ set.
 ## Project guides
 
 - [User guide](users-guide.md) explains the current user-facing Statelet
-  status, expected user model, and design signposts.
+  status, expected user model, conventions-only boundary walkthrough, and
+  design signposts.
 - [Developer guide](developers-guide.md) explains the local workflow and
   implementation tooling for contributors.
 - [Repository layout](repository-layout.md) explains the generated project's

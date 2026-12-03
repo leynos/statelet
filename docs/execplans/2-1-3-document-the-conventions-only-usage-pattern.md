@@ -1,6 +1,6 @@
 # Document the conventions-only usage pattern (2.1.3)
 
-Status: DRAFT — awaiting explicit approval before implementation.
+Status: APPROVED — implementation authorized 2026-12-03.
 
 Branch: `2-1-3-document-the-conventions-only-usage-pattern`.
 
@@ -448,9 +448,19 @@ persisted data migration exists.
 - [x] 2026-12-01: Drafted the bounded plan and verification strategy.
 - [x] 2026-12-01: Six expert lenses reviewed the plan; revisions reconciled.
 - [x] 2026-12-01: Planning lint and full test gates passed.
-- [ ] Final prose checks, commit, push, tracking setup, and draft PR.
-- [ ] Explicit approval to begin implementation.
-- [ ] EP-M1: User-facing walkthrough and maintenance guidance.
+- [x] 2026-12-03: Final planning publication on draft PR #217; PR title
+      normalized and Lody session renamed.
+- [x] 2026-12-03: Explicit approval recorded; plan status changed to APPROVED.
+- [x] 2026-12-03: EP-M1 walkthrough, cross-links, and maintenance guidance
+      added to `docs/users-guide.md`, `docs/design.md`,
+      `docs/developers-guide.md`, and `docs/contents.md`.
+- [x] 2026-12-03: EP-M1 candidate gates passed sequentially on the dirty
+      candidate at HEAD `9b46023`: check-fmt, markdownlint (including
+      spelling), nixie, lint, typecheck, test, check-topology, feature-matrix,
+      and `cargo test --workspace --doc --no-default-features`. `make test`
+      ran 440 nextest tests, 3 doctests, 515 workflow tests plus 5 subtests,
+      3 topology boundary tests, and 18 feature-matrix boundary tests. Logs
+      are `/tmp/statelet-213-ep-m1-candidate-1-*.out`.
 - [ ] EP-M2: Acceptance reconciliation and roadmap completion.
 
 ## Surprises & discoveries
@@ -493,6 +503,14 @@ assumptions. Doggylump and Dinolump required fail-fast commands, distinct log
 names, and embedded existing behavioural scenarios. All findings were applied;
 the trade-off is one canonical example with explicit prose review, rather than
 a duplicate executable guide. No runtime scope or proof requirement changed.
+
+D5, 2026-12-03: EP-M1's baseline evidence is the planning validation recorded
+at the plan commit rather than a fresh pre-edit run; the candidate gate run
+followed the documentation edits. The executable state is identical, so this is
+a recorded process variance, not a scope change. The first `make fmt` reflowed
+the new prose and later `mdtablefix --check` runs are clean; the long inline
+documentation links exceed 80 columns only where Markdown lint's non-strict
+line-length mode permits an unwrappable link.
 
 ## Outcomes & retrospective
 

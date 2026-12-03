@@ -64,6 +64,22 @@ import this copy. Fixtures are called only inside `capture`, because a span
 created outside a scoped dispatcher can be discarded and an absence assertion
 would then pass for the wrong reason.
 
+Roadmap task 2.1.3's conventions-only walkthrough lives in the
+[user's guide](users-guide.md#conventions-only-usage-pattern). It links to the
+compiled `statelet::fields` Rustdoc example. Keep runnable Rust in Rustdoc and
+the user-guide prose linked to it; a Rust fence in the guide would be rejected
+by the documented-example loader. Field semantics stay in
+[ADR 0008](adrs/adr-0008-publish-the-transition-tracing-field-contract.md), and
+the walkthrough links there rather than restating the table.
+
+The fixtures in `tests/transition_fields/downstream.rs` — `Mode`,
+`Decision::label`, `ParseFailure::category`, `handle_line`, and the private
+`decide` helper that records on its caller's span — are application-shaped test
+data, not supported APIs. This task authorizes no extraction of an outcome
+type, recorder, or other runtime utility from them. A recording helper must
+document which span it targets; a label-only helper such as `Decision::label`
+avoids an implicit current-span dependency.
+
 `#[tracing::instrument]` expands to a span guard whose `log`-fallback branch
 adds branching the fixture did not write. This repository does not suppress it:
 cognitive complexity is gated by Whitaker's macro-aware lint (see the lint
