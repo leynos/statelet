@@ -5,8 +5,11 @@ This ExecPlan (execution plan) is a living document. The sections `Constraints`,
 `Outcomes & retrospective`, `Conformance basis`, and `Verification plan` must
 be kept up to date as work proceeds.
 
-Status: DRAFT (design review applied; awaiting the owner decisions `OD-1` to
-`OD-4`)
+Status: APPROVED (2026-12-11). The owner approved the plan and answered `OD-1`
+to `OD-4` with their recommended options: the three-commit spike (`OD-1`); all
+three outward actions in `leynos/mdtablefix` (`OD-2`); the blocked note
+describing the base commit (`OD-3` option (b)); and deferral of build-time and
+artefact-size measurement to roadmap task 2.2.3 (`OD-4`).
 
 Branch: `2-2-1-annotate-mdtablefix-processbuffer-with-conventions-only-baseline`
 
@@ -308,7 +311,12 @@ another.
 - [x] (2026-12-11T01:49Z) Initial draft committed; Markdown gates green.
 - [x] (2026-12-11T01:56Z) Design review by three expert reviewers applied;
   see `Revision note`.
-- [ ] `OD-1` to `OD-4` answered by the owner.
+- [x] (2026-12-11) `OD-1` to `OD-4` answered by the owner: approve the
+  three-commit spike (`OD-1`); authorize one branch, one draft pull request,
+  and one issue in `leynos/mdtablefix` (`OD-2`); note register describes the
+  base commit and blocks on `state-display-name: Not a named type` (`OD-3`
+  option (b)); defer build-time and artefact-size measurement to task 2.2.3
+  (`OD-4`). Plan marked `APPROVED` against the current revision.
 - [ ] `EP-M0` Preflight: host tools, spike clone, pinned base, baseline gates.
 - [ ] `EP-M1` Spike commit S1: `BufferMode` promotion, behaviour preserved.
 - [ ] `EP-M2` Spike commit S2: plain `tracing` instrumentation and tests.
@@ -374,7 +382,7 @@ another.
   would not exercise the crate. The decision sets a precedent for tasks 2.2.2,
   3.1.2, and 4.2.1, so `EP-M4` records it as an ADR. Date/Author: 2026-12-11,
   planning agent.
-- D2. Decision (pending `OD-3`; default option (b)): the spike promotes
+- D2. Decision (resolved by `OD-3` option (b), 2026-12-11): the spike promotes
   `in_table: bool` to a private enum `BufferMode { Text, Table }` so the
   conventions can be exercised, but the note's register describes the base
   commit, records `Not a named type`, and blocks. Rationale: `StateName` needs
@@ -446,12 +454,12 @@ another.
   prints spans, one scenario through the binary becomes applicable and this
   decision is reopened with the owner. Date/Author: 2026-12-11, planning agent
   after design review.
-- D7. Decision (pending `OD-4`): build-time and artefact-size measurement is
-  deferred to roadmap task 2.2.3, and `EP-M4` adds a bullet to that task saying
-  so. Rationale: neither 2.2.1 nor 2.2.2 names it; the only defined format is
-  the Phase 4 macro-cost template, whose candidate identity needs a macro
-  revision; measuring half the baseline would mislead. Date/Author: 2026-12-11,
-  planning agent.
+- D7. Decision (accepted by `OD-4`, 2026-12-11): build-time and artefact-size
+  measurement is deferred to roadmap task 2.2.3, and `EP-M4` adds a bullet to
+  that task saying so. Rationale: neither 2.2.1 nor 2.2.2 names it; the only
+  defined format is the Phase 4 macro-cost template, whose candidate identity
+  needs a macro revision; measuring half the baseline would mislead.
+  Date/Author: 2026-12-11, planning agent.
 - D8. Decision: after the register the note carries five second-level
   sections: `Observations`, `Comparison`, `Diagnostic questions`,
   `Field-name form`, and `Findings against`. Rationale: the register is bounded
