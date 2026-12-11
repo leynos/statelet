@@ -318,6 +318,21 @@ another.
   option (b)); defer build-time and artefact-size measurement to task 2.2.3
   (`OD-4`). Plan marked `APPROVED` against the current revision.
 - [ ] `EP-M0` Preflight: host tools, spike clone, pinned base, baseline gates.
+  - [x] (2026-12-11) Host tools present (`whitaker`, `yamllint`, `actionlint`,
+    `rg`, `uv`, `mold`, `cargo`); 322 GB free on the filesystem holding
+    `$HOME` and `/tmp`; SSH authenticates as `leynos`.
+  - [x] (2026-12-11) Spike clone created at
+    `~/spikes/mdtablefix-statelet-2-2-1`; branch
+    `statelet-2-2-1-processbuffer-baseline` cut from `origin/main` at base
+    `15463fbb283d633a98cde820497da8bb6fef7adb`; Statelet pin recorded as
+    `ea3fbbdfaac14f999d2f04a40af1da0c290ec898`.
+  - [x] (2026-12-11) Preflight answers: `tracing-attributes` resolves to
+    0.1.31; no `rayon` or `par_iter` under `src/process`, `src/table.rs`, or
+    `src/reflow.rs`; no test or snapshot reads a `ProcessBuffer` event; no
+    manifest-reading test rejects a Git dependency; the binary exposes no
+    span-printing switch, so `D6`'s revisit condition does not fire.
+  - [ ] Untouched-base `make check-fmt`, `make lint`, and `make test`; the
+    runs are queued behind shared compiler admission.
 - [ ] `EP-M1` Spike commit S1: `BufferMode` promotion, behaviour preserved.
 - [ ] `EP-M2` Spike commit S2: plain `tracing` instrumentation and tests.
 - [ ] `EP-M3` Spike commit S3: Statelet conventions; branch published.

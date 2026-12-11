@@ -105,6 +105,11 @@ set.
 - [ADR 0008: Publish the transition tracing field contract](adrs/adr-0008-publish-the-transition-tracing-field-contract.md)
   publishes the five `transition.*` tracing field names as semver-relevant
   operational API, with their location, presence, value, and extension rules.
+- [ADR 0009: Record validation evidence from an unmerged spike in a
+  repository Statelet does not
+  own](adrs/adr-0009-record-the-unmerged-spike-rule-for-validation-evidence.md)
+  fixes the three-commit spike shape, the blocked register, and the citation
+  rules for evidence collected outside this repository.
 
 ## Observation integration proposals
 
