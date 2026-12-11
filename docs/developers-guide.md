@@ -339,6 +339,13 @@ The scenarios sit in seven modules, one per invariant class, so that the
   unreadable or absent directory means, and the end-to-end path over a
   populated scratch tree.
 
+A note drawn from a repository this roadmap does not own follows
+[ADR 0009](adrs/adr-0009-record-the-unmerged-spike-rule-for-validation-evidence.md):
+the cited commits come from an unmerged spike branch, the register describes
+what has landed, and the
+[validation notes README](validation-notes/README.md#writing-a-note) states the
+citation rule.
+
 The contract reads ADR 0004, the template, `docs/design.md`, `docs/roadmap.md`,
 and `docs/adrs/adr-0002-scope-statelet-to-transition-boundary-marking.md` with
 `include_str!` and parses them. Four edits break it by design, and each reports

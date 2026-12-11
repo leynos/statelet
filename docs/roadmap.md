@@ -168,6 +168,9 @@ ships conventions only, or proceeds to a macro spike. See design.md §§11.1,
   - Success: the note chooses one of the three exits from 1.1.2 and cites the
     evidence. If the conventions baseline is weak, the roadmap stops with
     "ship nothing".
+  - Measure and record the build time and artefact size of the plain-`tracing`
+    and conventions baselines, as design §12 Phase 1 requires; task 2.2.1
+    deferred both here (`D7` in its ExecPlan).
   - See terms-of-reference.md §7 and design.md §§11.1, 13.6-13.7.
 
 ## 3. Vertical slice 2: A second non-toy validation domain

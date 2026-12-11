@@ -732,6 +732,14 @@ Recording is a step of the validation task, not a separate exercise: a spike
 whose observation is not written down in this shape has produced no evidence
 the return-shape decision can read.
 
+Build-time and artefact-size measurement is deferred from roadmap task 2.2.1 to
+task 2.2.3 (decision `D7` in that task's ExecPlan): the only defined format is
+the Phase 4 macro-cost template, whose candidate identity needs a macro
+revision. Validation spikes in repositories this roadmap does not own follow
+[ADR 0009](adrs/adr-0009-record-the-unmerged-spike-rule-for-validation-evidence.md):
+an unmerged three-commit branch, and a note whose register describes what has
+landed rather than what the spike added.
+
 ## 13. Failure modes
 
 ### 13.1 Macro hides control flow
