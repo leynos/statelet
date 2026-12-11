@@ -56,6 +56,10 @@ set.
     records the approved and delivered user-guide walkthrough for task 2.1.3,
     including its local verification.
 
+  - [Annotate `mdtablefix` `ProcessBuffer` with the conventions-only baseline](execplans/2-2-1-annotate-mdtablefix-processbuffer-with-conventions-only-baseline.md)
+    is the draft plan for task 2.2.1, awaiting owner approval; it changes no
+    code and records no evidence yet.
+
 ## Product and design
 
 - [Terms of reference](terms-of-reference.md) defines the problem space,
