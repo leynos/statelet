@@ -331,8 +331,15 @@ another.
     `src/reflow.rs`; no test or snapshot reads a `ProcessBuffer` event; no
     manifest-reading test rejects a Git dependency; the binary exposes no
     span-printing switch, so `D6`'s revisit condition does not fire.
-  - [ ] Untouched-base `make check-fmt`, `make lint`, and `make test`; the
-    runs are queued behind shared compiler admission.
+  - [x] (2026-12-12T00:03Z) Untouched-base `make check-fmt` exited 0; log
+    `/tmp/base-check-fmt-mdtablefix-statelet-2-2-1.out`.
+  - [x] (2026-12-12T00:23Z) Untouched-base `make lint` exited 0
+    (`GATE_EXIT=0`); log `/tmp/base-lint-mdtablefix-statelet-2-2-1.out`. The
+    Clippy stage finished in 39m 34s and the Whitaker Dylint build in 36m 35s,
+    almost all of it queued behind shared compiler admission.
+  - [ ] Untouched-base `make test`; delegated to a fresh scrutineer after the
+    original gate-runner's session ended while `make lint` was still running.
+    The orphaned lint process finished successfully and was not duplicated.
 - [ ] `EP-M1` Spike commit S1: `BufferMode` promotion, behaviour preserved.
 - [ ] `EP-M2` Spike commit S2: plain `tracing` instrumentation and tests.
 - [ ] `EP-M3` Spike commit S3: Statelet conventions; branch published.
@@ -382,6 +389,11 @@ another.
 - Observation: `make spelling` did not read this file while it was untracked
   and failed once it was staged. Evidence: two runs either side of `git add`.
   Impact: stage new documents before trusting the Markdown gates.
+- Observation: the gate-runner's session ended while its foreground
+  `make lint` child was still queued, and the child survived and finished with
+  `GATE_EXIT=0`. Evidence: the log's final marker arrived after the session
+  ended. Impact: resume from the log's `GATE_EXIT` marker rather than rerunning
+  an orphaned gate; only the remaining gate needs a new owner.
 
 ## Decision log
 
