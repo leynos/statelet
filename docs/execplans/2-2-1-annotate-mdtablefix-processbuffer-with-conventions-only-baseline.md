@@ -5,8 +5,8 @@ This ExecPlan (execution plan) is a living document. The sections `Constraints`,
 `Outcomes & retrospective`, `Conformance basis`, and `Verification plan` must
 be kept up to date as work proceeds.
 
-Status: DRAFT (design review in progress; awaiting owner approval and the owner
-decisions listed under `Owner decisions and owner-only actions`)
+Status: DRAFT (design review applied; awaiting the owner decisions `OD-1` to
+`OD-4`)
 
 Branch: `2-2-1-annotate-mdtablefix-processbuffer-with-conventions-only-baseline`
 
@@ -33,116 +33,139 @@ repository `leynos/mdtablefix` (a Markdown table formatter). At
 `src/process/buffer/mod.rs` (287 lines), tracks its state as a private
 `in_table: bool`, and is driven by `walk_fences_and_tables` in
 `src/process/pipeline.rs`. Its diagnostics are uneven: three ad hoc `debug!`
-events, a silent `handle_fence_line`, and five silent return paths in
-`handle_table_line`.
+events, a silent `handle_fence_line`, and five silent return paths among the
+seven in `handle_table_line`.
 
-After this work a reader can observe three things. First, a commit on an
-unmerged *spike branch* in `leynos/mdtablefix` in which `ProcessBuffer`'s state
-is a named type implementing `StateName`, each of its three transition
-boundaries carries one `#[tracing::instrument]` attribute with the documented
-fields, and every branch decision is still ordinary Rust in the same function
-bodies. Second, tests on that branch that capture the spans through the public
-`mdtablefix::process` API and show state, event, and outcome for each boundary.
-Third, a validation note in this repository,
+After this work a reader can observe three things. First, an unmerged *spike
+branch* in `leynos/mdtablefix` holding three small commits: one that gives the
+buffer's state a named type, one that instruments its three transition
+boundaries with plain `tracing` and no Statelet, and one that swaps in
+`StateName` and the Statelet field constants. Every branch decision is still
+ordinary Rust in the same functions. Second, tests on that branch that capture
+the spans and show state, event, and outcome for each boundary. Third, a
+validation note in this repository,
 `docs/validation-notes/2.2.1-mdtablefix-processbuffer.md`, which passes the
-existing `tests/state_name_consumption_contract.rs` contract and records a
-before/after reviewability comparison that roadmap task 2.2.3 can read.
+existing `tests/state_name_consumption_contract.rs` contract and compares the
+original code, the plain-`tracing` step, and the Statelet step, so roadmap task
+2.2.3 can read the difference Statelet itself makes.
 
-The work is allowed to fail cleanly. If the honest observation is that the
-conventions add little over a local `#[tracing::instrument]` annotation, or that
-`ProcessBuffer` has no nameable state, the note records exactly that. A
-blocked or unflattering note is a valid deliverable; a flattering note that the
-code does not support is not.
+The work is allowed to fail cleanly, and the plan expects to learn something
+unflattering. The second and third commits emit identical traces by
+construction, because the field names are the same strings. Whatever Statelet
+adds is therefore a property of the source, not of the diagnostics, and the
+note must say how much that is. A blocked or unflattering note is a valid
+deliverable; a flattering note the code does not support is not.
 
-Nothing in Statelet's public API changes. No `mdtablefix` release, and no merge
-into `mdtablefix`'s `main`, is part of this task.
+Nothing in Statelet's public API changes. No `mdtablefix` release is part of
+this task, and nothing merges into `mdtablefix`'s `main` unless the owner
+chooses option (a) of `OD-3`.
 
 ## Owner decisions and owner-only actions
 
 Implementation must not start until the owner has answered `OD-1` to `OD-4`.
-Each has a recommended default so approval can be a single sentence.
+Each has a recommended default, so approval can be one sentence.
 
-- `OD-1` Approve this plan. Expected result: the owner states approval; the
-  implementer sets `Status: APPROVED` and records the date in `Progress`.
-- `OD-2` Authorize outward-facing work in a second repository. The implementer
-  needs to push one branch, `statelet-2-2-1-processbuffer-baseline`, to
-  `leynos/mdtablefix` and open one draft pull request there titled
-  `Spike (do not merge): Statelet conventions-only baseline on ProcessBuffer`.
-  Recommended: authorize both. The draft pull request is what keeps the cited
-  commit reachable (`refs/pull/<n>/head` survives branch deletion) and runs
-  `mdtablefix`'s hosted CI as independent evidence. Alternative: branch only,
-  in which case the owner must not delete the branch while the note is live
-  evidence (until roadmap task 3.2.1 has read it).
-- `OD-3` Choose the state subject (decision `D2`). Recommended: on the spike
-  branch only, promote `in_table: bool` to a private two-variant enum
-  `BufferMode { Text, Table }` as an isolated behaviour-preserving commit, then
-  annotate. ADR 0004 names this exact enum as the form task 2.2.1's note would
-  enumerate. Alternative: leave the boolean, annotate with fields only, and
-  commit a note whose `state-display-name` status is `Not a named type`; that
-  note blocks, contributes nothing to the verdict at task 3.2.1, and cannot use
-  `StateName` at all, which the roadmap task asks for.
-- `OD-4` Accept the deferral of build-time and artefact-size measurement
-  (decision `D6`). Design §12 lists them among Phase 1 records, but no roadmap
-  task in step 2.2 names them and no Phase 2 format exists. Recommended:
-  measure once at task 2.2.3, when `ProcessBuffer` and continuation handling
-  are both annotated. Alternative: the owner asks for an interim measurement
-  here, which adds a milestone and must be planned before approval.
+- `OD-1` Approve this plan, including the three-commit spike structure
+  (decision `D3`). The middle commit builds the plain `#[tracing::instrument]`
+  arm that roadmap 2.2.3 compares against; building it now costs little and
+  stops the before/after comparison crediting Statelet with what plain
+  `tracing` does. Expected result: the owner states approval; the implementer
+  sets `Status: APPROVED` and records the date in `Progress`.
+- `OD-2` Authorize outward-facing work in a second repository,
+  `leynos/mdtablefix`: pushing one branch,
+  `statelet-2-2-1-processbuffer-baseline`; opening one draft pull request titled
+  `Spike (do not merge): Statelet conventions-only baseline on ProcessBuffer`;
+  and, under option (b) of `OD-3`, opening one issue. Recommended: authorize
+  all three. The pull request keeps the cited commit reachable
+  (`refs/pull/<n>/head` survives closure and branch deletion) and runs hosted
+  CI once as independent evidence; the implementer closes it, unmerged, as soon
+  as that first run is recorded, so it does not stay open, go stale, or draw
+  repeated bot reviews. Alternative: branch only, in which case the owner must
+  keep the branch until roadmap task 3.2.1 has read the note.
+- `OD-3` Choose what the note's register is allowed to claim (decision `D2`).
+  ADR 0004 says a note written before the boolean's promotion to an enum
+  *lands* "would find only the boolean and record `state-display-name` as
+  `Not a named type`", and that the repair "belongs to the phase that owns the
+  annotated code". An enum that exists only on a spike has not landed.
+  - (b), recommended: the register describes `mdtablefix` as it is at the base
+    commit. `state-display-name` is `Not a named type`; the note blocks,
+    contributes nothing to the verdict at task 3.2.1, and links the upstream
+    issue. The spike still exercises `StateName` on a spike-only enum and is
+    reported in the note's prose sections for task 2.2.3. This needs no change
+    to a repository this roadmap does not own.
+  - (a): the owner, as `mdtablefix`'s maintainer, first lands the enum
+    promotion (spike commit S1, which has no Statelet dependency) through
+    `mdtablefix`'s own review, on its own merits. The spike is then rebuilt on
+    the merged commit and the register may record `Enumerated`. Choose this
+    only if the enum is wanted in `mdtablefix` for its own sake; adopting it
+    solely to produce an admissible note is the design-by-evidence ADR 0004
+    warns against.
+  - (c): record `Enumerated` against the spike-only enum. This requires a
+    dated amendment to ADR 0004 admitting spike-only types, which this plan
+    does not recommend and does not include.
+- `OD-4` Accept the deferral of build-time and artefact-size measurement to
+  roadmap task 2.2.3 (decision `D7`). Design §12 lists both among Phase 1
+  records, but no task in step 2.2 names them and the only defined format is
+  the Phase 4 macro-cost template. If accepted, `EP-M4` adds an explicit
+  measurement bullet to roadmap task 2.2.3 so the deferral cannot be lost.
+  Alternative: the owner asks for the measurement here, which adds a milestone
+  and must be planned before approval.
 
 Actions only the owner can take, none of which block implementation:
 
+- Judge reviewability and the field-name form. The note records mechanical
+  measures; whether the annotated boundaries are easier to find, and whether
+  the braced constant form hurts readability, are human readings. The exact
+  action is in `EP-M4`.
 - Decide whether any part of the spike is later proposed for merge into
-  `mdtablefix`. This plan assumes not; the spike's Git dependency on an
-  unpublished crate makes it unpublishable as written (see `AXIOM-4`).
-- Judge reviewability. The note records mechanical proxies; whether a reviewer
-  "can identify transition boundaries faster than before" is a human reading of
-  the before/after diff. The exact action is in `EP-M3`.
-- At roadmap task 3.2.1, judge whether the strings the note lists are the ones
-  the annotated code returns. ADR 0004 reserves that judgement for the reviewer.
+  `mdtablefix`. The Statelet commit cannot merge as written (`AXIOM-4`).
+- At roadmap task 3.2.1, judge the note under ADR 0004.
 
 ## Constraints
 
 - Implementation begins only after `OD-1` to `OD-4` are answered. Planning may
   add only this file and its `docs/contents.md` index entry.
-- `mdtablefix`'s `main` branch is never pushed to, and the spike branch is
-  never merged, rebased after citation, or force-pushed after the note cites
-  one of its commits. ADR 0004: "This record never instructs a Phase 2 engineer
-  to land a refactor in a repository this roadmap does not own."
-- Branch logic stays in ordinary Rust. No dispatcher, transition table, event
-  enum introduced only for Statelet, or macro is added. The predicates and
-  their order in `handle_table_line` are load-bearing (its own rustdoc says so)
-  and must not be reordered, merged, or moved into another function.
-- `mdtablefix`'s observable output is unchanged for every input: the same
-  lines, in the same order, with the same table markers.
+- `mdtablefix`'s `main` is never pushed to by this work. The spike branch is
+  never merged, and never rebased, amended, or force-pushed once pushed. ADR
+  0004: "This record never instructs a Phase 2 engineer to land a refactor in a
+  repository this roadmap does not own."
+- Branch logic stays in ordinary Rust, in the functions that hold it today.
+  No dispatcher, transition table, wrapper function, inner function, closure
+  wrapper, event enum introduced only for Statelet, or macro is added. The
+  predicates of `handle_table_line` and their order are load-bearing (its
+  rustdoc says so) and are not edited, reordered, merged, or moved. No
+  function's signature or return type changes.
+- `mdtablefix`'s observable output is unchanged for every input, and its
+  three existing `debug!` events keep their messages and field names.
 - Statelet's `src/`, `Cargo.toml`, `Cargo.lock`, `Makefile`, and tests are not
-  modified. `StateName` derive support stays out (design §6.1 defers it), so the
-  `StateName` implementation on the spike is handwritten.
+  modified. `StateName` derive support stays out (design §6.1 defers it), so
+  the implementation on the spike is handwritten.
 - `docs/phase-2-validation-note-template.md` is not edited. The note register
-  has exactly four rows in the template's order; a fifth row is rejected by the
-  contract. Everything else the note records goes under its own second-level
-  headings after the register.
+  has exactly four rows in the template's order. Everything else the note
+  records goes under its own second-level headings after the register.
 - The bet table in `docs/design.md` §11.1 is bound byte-exactly by
   `tests/v0_1_exit_register_contract.rs`; do not add, remove, or re-pad a row.
   The roadmap title of task 2.2.1 is bound by ADR 0004 gate S1 and must keep
   the fragment ``Annotate `mdtablefix` `ProcessBuffer` `` exactly once.
-- Accepted ADRs are not rewritten. ADR 0002's stale `mdtablefix` path
-  (`src/process/buffer.rs`) and its derive-based illustration stay as written;
-  the note cites the real path.
-- Completed ExecPlans are historical and are not edited.
+- Accepted ADRs are not rewritten, and completed ExecPlans are not edited.
+  ADR 0002's stale `mdtablefix` path and derive-based illustration stay as
+  written; the note cites the real path.
 - Both repositories cap code files at 400 lines, require a `//!` module
-  comment on every module including test modules, deny Clippy warnings, forbid
-  `#[allow]`, and require diagnostic messages on assertions. `mdtablefix`
-  additionally requires `test_macros::traced_test` wherever `tracing-test` is
-  used; this plan does not use `tracing-test` (see `D5`).
-- Dependencies authorized on the spike: one normal dependency,
+  comment on every module including test modules, document private items, deny
+  Clippy warnings, forbid `#[allow]`, and require diagnostic messages on
+  assertions.
+- Dependencies authorized on the spike, and only at commit S3 or the test
+  commit that needs them: one normal dependency,
   `statelet = { git = "https://github.com/leynos/statelet", rev = "<sha>" }`,
-  pinned by full commit SHA. Nothing else. `tracing`, `rstest`, `rstest-bdd`,
-  `insta`, `proptest`, `googletest`, and `pretty_assertions` are already
-  declared by `mdtablefix`.
-- No secrets, raw line content, or source text enters a span field. Field
-  values are static string literals chosen by the application, recorded as
-  strings, not `Debug` output (ADR 0008).
+  pinned by full commit SHA; and one dev-dependency, `tracing-core` with
+  `default-features = false`, which the lockfile already resolves and which a
+  capture subscriber needs to implement `Subscriber::current_span`. Nothing
+  else.
+- No secret, raw line content, or source text enters a span field. Field
+  values are static string literals recorded as strings, not `Debug` output
+  (ADR 0008).
 - Follow `~/.claude/CLAUDE.md` for GitHub access: standard `/usr/bin/gh` and
-  SSH pushes, clean environment, never the Lody client.
+  SSH pushes as `leynos`, clean environment, never the Lody client.
 
 ## Tolerances (exception triggers)
 
@@ -151,13 +174,13 @@ ExecPlan files are excluded from every count below, including this file.
 Budgets were set after surveying the code and the plan history recorded in
 `Context and orientation`. Two repositories change, so each has its own base
 and its own independent limits. All limits measure churn (additions plus
-deletions), because the Statelet side is documentation where a rewrite is as
-costly to review as an addition, and the spike must stay "small enough that a
+deletions): the Statelet side is documentation, where a rewrite costs a
+reviewer as much as an addition, and the spike must stay "small enough that a
 maintainer would plausibly accept it" (design §12).
 
-Classification is by purpose. Code: `*.rs` and `tests/features/*.feature`.
-Configuration: `Cargo.toml`, `Cargo.lock`, and `*.snap` snapshot files.
-Documentation: `docs/**` and `README.md`.
+Classification is by purpose. Code: `*.rs`. Configuration: `Cargo.toml`,
+`Cargo.lock`, and `*.snap` snapshot files. Documentation: `docs/**` and
+`README.md`.
 
 Statelet, measured against the approved-plan commit recorded in `Progress`:
 
@@ -166,47 +189,54 @@ git diff --numstat <approved-plan-sha> -- ':!docs/execplans'
 git diff --name-only <approved-plan-sha> -- ':!docs/execplans' | wc -l
 ```
 
-- Files: more than 6 non-ExecPlan files.
+- Files: more than 9 non-ExecPlan files. Seven are named in `EP-M4`; earlier
+  plans each needed one or two unplanned documentation-sync files.
 - Code: any change at all (limit zero).
 - Configuration: any change at all (limit zero).
-- Documentation: more than 320 changed lines. Estimate: note 110, design §12
-  paragraph 25, developers' guide subsection 45, users' guide sentence 6,
-  contents index 6, roadmap tick 2; total 194, with contingency for the
-  observation prose, which is the least predictable part.
+- Documentation: more than 480 changed lines. Estimate: note 150, new ADR
+  110, design §12 paragraph 15, developers' guide pointer 15, validation-notes
+  README rule 20, contents index 8, roadmap 6; total 324.
 
 `mdtablefix` spike, measured against the pinned base commit recorded in
 `Progress`:
 
 ```bash
-git diff --numstat <mdtablefix-base-sha>..HEAD
-git diff --name-only <mdtablefix-base-sha>..HEAD | wc -l
+git diff --numstat <base>..<cited>
+git diff --name-only <base>..<cited> | wc -l
 ```
 
-- Files: more than 12 files.
-- Code: more than 650 changed lines. Estimate: `src/process/buffer/mod.rs` 95,
-  `src/process/buffer/tests.rs` 50, capture helper 130, transition tests 150,
-  property tests 110, feature file and bindings 80; total 615. The estimate
-  already includes the split forced by the 400-line cap, the cause of the 2.1.2
-  overrun.
-- Configuration: more than 60 changed lines (manifest 3, lockfile about 10,
-  one snapshot about 30).
+- Files: more than 12 files. Nine are planned: the two buffer files, three
+  new test-module files, one snapshot, the manifest, the lockfile, and room for
+  one proptest regression file.
+- Code: more than 1,000 changed lines. Estimate: `src/process/buffer/mod.rs`
+  110, `src/process/buffer/tests.rs` 55, capture subscriber 260, transition
+  table tests 190, property and snapshot tests 150; total 765. Statelet's own
+  capture subscriber is 305 lines with the documentation both repositories
+  require, which is why the helper is not estimated lower. The 2.1.2 plan
+  overran its code budget by about 77 per cent; this limit carries about 30 per
+  cent contingency over an estimate that already counts the files the 400-line
+  cap forces.
+- Configuration: more than 70 changed lines.
 - Documentation: any change at all (limit zero). The spike is not for merge,
   so `mdtablefix`'s guides must not describe it.
-- The change to `src/process/buffer/mod.rs` alone: more than 120 changed
-  lines. This is the diff a maintainer reads; exceeding it is itself evidence
-  about boilerplate and must be recorded in the note before continuing.
+- `src/process/buffer/mod.rs` alone: more than 140 changed lines. This is the
+  diff a maintainer reads. Exceeding it is evidence about boilerplate and is
+  recorded in the note before work continues.
 
 Common triggers:
 
-- Interface: any change to a public item of either crate.
-- Dependencies: any dependency beyond the one authorized, or any new package
-  in `mdtablefix`'s `Cargo.lock` other than `statelet`.
-- Architecture: recording an outcome requires reordering, merging, or
-  extracting the predicates of `handle_table_line`; or a test needs
-  `ProcessBuffer` or `BufferMode` made more visible than `pub(super)`.
-- Behaviour: any existing `mdtablefix` test, snapshot, or doctest needs an
-  expectation changed, other than the mechanical `in_table` to `mode` edits in
-  `src/process/buffer/tests.rs`.
+- Interface: any change to a public item of either crate, or any change to a
+  signature in `ProcessBuffer`.
+- Dependencies: anything beyond the two authorized, or any new package in
+  `mdtablefix`'s `Cargo.lock` other than `statelet`.
+- Architecture: recording an outcome needs anything the Constraints forbid;
+  or a test needs an item made more visible than `pub(super)`.
+- Behaviour: any existing `mdtablefix` test, snapshot, doctest, or contract
+  test needs an expectation changed, other than the mechanical `in_table` to
+  `mode` edits in `src/process/buffer/tests.rs`. A manifest-reading contract
+  test rejecting the Git dependency is the anticipated case: stop, do not edit
+  the contract test, and report it to the owner as a finding about adopting an
+  unpublished Statelet.
 - Iterations: a gate still fails after three fix attempts.
 - Time: none is set; gates queue behind shared compiler admission.
 - Ambiguity: the tracing facade behaves differently from an axiom in
@@ -217,45 +247,54 @@ another.
 
 ## Risks
 
-- Risk: the note's `Enumerated` status describes a spike, not `mdtablefix`
-  `main`, and is read at task 3.2.1 as if it described shipped code. Severity:
-  high. Likelihood: medium. Mitigation: the note's `Observations` section
-  states the base commit, that `main` still holds `in_table: bool`, and that
-  the enum exists only on the cited spike commit.
+- Risk: the note is read at task 3.2.1 as describing shipped `mdtablefix`
+  code when it describes a spike. Severity: high. Likelihood: medium.
+  Mitigation: `OD-3`; the note's first-level heading carries "(unmerged
+  spike)"; any evidence cell citing a spike commit says "unmerged spike" in the
+  cell itself.
+- Risk: the comparison becomes advocacy. Severity: high. Likelihood: medium.
+  Mitigation: the three-commit structure isolates Statelet's own delta; the
+  measures and questions are fixed in this plan before any code exists; the
+  note has a mandatory `Findings against` section.
 - Risk: the cited commit becomes unreachable. Severity: high. Likelihood: low.
-  Mitigation: `OD-2` draft pull request; full 40-character SHA; never
-  force-push after citation; `EP-M3` re-checks reachability through the GitHub
-  API.
-- Risk: spans change the text of existing tracing snapshots, because
-  `tracing-test` prints enclosing span context on each event line. Severity:
-  medium. Likelihood: low; no existing snapshot captures a `ProcessBuffer`
-  event. Mitigation: `EP-M0` records the baseline; any snapshot change trips
-  the Behaviour tolerance.
-- Risk: recording an outcome on every return path of `handle_table_line` (it
-  has eight) spreads `record` calls through the body. Severity: medium.
-  Likelihood: high. Mitigation: `D4` fixes one recording site per boundary; if
-  that cannot be had without touching the predicates, stop, because that
-  finding is the answer to "is a macro needed" and belongs in the note.
-- Risk: instrumenting a per-line function costs time in production.
-  Severity: low. Likelihood: medium. Mitigation: spans are created at `TRACE`
-  level so a disabled callsite costs one cached interest check; no performance
-  claim is made and none is needed for an unmerged spike. Measurement is
-  deferred by `D6`.
-- Risk: the Git dependency cannot be fetched in the agent environment because
-  of the Lody credential helper. Severity: low. Likelihood: medium. Mitigation:
-  run Cargo with `env GIT_CONFIG_COUNT=0`; `statelet` is a public repository.
-- Risk: `mdtablefix`'s lints reject the instrumented functions (its Whitaker
-  suite scores complexity; its Clippy configuration differs from Statelet's).
-  Severity: medium. Likelihood: medium. Mitigation: fix at source; a lint
-  expectation is a last resort that must be item-scoped, reasoned, and recorded
-  in the note as a cost of the baseline.
-- Risk: the reviewability comparison becomes advocacy. Severity: medium.
-  Likelihood: medium. Mitigation: `Observations` reports counts produced by
-  named commands, lists costs beside benefits, and leaves the judgement to the
-  owner.
+  Mitigation: the `OD-2` pull request; full 40-character SHAs; no rewriting
+  after push; `EP-M4` re-checks reachability through the GitHub API.
+- Risk: recording at each return path spreads `record` calls through the
+  bodies (thirteen sites, see `D4`) and they drift. Severity: medium.
+  Likelihood: high. Mitigation: none is wanted. The spread is the baseline's
+  real cost and the main input to the macro question; the tests pin each site
+  and the note counts them.
+- Risk: new spans change the text of existing `tracing-test` assertions,
+  because its formatter prefixes enclosing spans to each event line. Severity:
+  medium. Likelihood: low. Mitigation: `EP-M0` searches for tests that read
+  `ProcessBuffer` events; a changed expectation trips the Behaviour tolerance.
+- Risk: `mdtablefix` processes on other threads, so a thread-scoped capture
+  subscriber misses spans. Severity: medium. Likelihood: low. Mitigation:
+  `EP-M0` searches the `process_stream_opts` call path for `rayon` use; if
+  present, the tests drive `walk_fences_and_tables` directly.
+- Risk: a nested span declares the same field names as its parent, so a
+  subscriber that filters the inner callsite sees the inner `record` land on
+  the outer span (`src/fields.rs` documents this). Severity: low. Likelihood:
+  medium. Mitigation: record it in the note as a cost of the baseline.
+- Risk: instrumenting a per-line function costs time. A late
+  `Span::current().record` reaches the thread-local dispatcher on every call
+  even when no subscriber is interested. Severity: low for an unmerged spike.
+  Likelihood: high. Mitigation: no performance claim is made; measurement is
+  deferred by `D7`; the note states the mechanism as a cost.
+- Risk: the Git dependency cannot be fetched because of the Lody credential
+  helper. Severity: low. Likelihood: medium. Mitigation: prefix every Cargo and
+  Make command with `env GIT_CONFIG_COUNT=0`; `statelet` is public.
+- Risk: `mdtablefix`'s lints reject the instrumented functions. Severity:
+  medium. Likelihood: medium. Mitigation: fix at source; an item-scoped,
+  reasoned `#[expect]` is a last resort and is counted in the note.
+- Risk: hosted CI on the spike pull request fails for reasons unrelated to
+  the change (operating-system matrix, coverage upload, CodeScene), or bots
+  review it. Severity: low. Likelihood: high. Mitigation: record the first
+  run's result per job and act on none of it; do not reply to bot comments; do
+  not merge `main` into the branch; close the pull request after recording.
 - Risk: `mdtablefix` `main` moves during implementation. Severity: low.
-  Likelihood: high (Dependabot is active). Mitigation: pin the base once at
-  `EP-M0`; do not rebase the spike; the note cites commits, not branches.
+  Likelihood: high. Mitigation: pin the base once at `EP-M0`; the note cites
+  commits, not branches.
 
 ## Progress
 
@@ -266,122 +305,177 @@ another.
 - [x] (2026-12-11T01:42Z) Reconnaissance complete: Statelet code surface, note
   contract, upstream `ProcessBuffer` at
   `mdtablefix@15463fbb283d633a98cde820497da8bb6fef7adb`, past plan budgets.
-- [x] (2026-12-11T01:42Z) Initial draft written.
-- [ ] Design review applied and plan published as a draft pull request.
+- [x] (2026-12-11T01:49Z) Initial draft committed; Markdown gates green.
+- [x] (2026-12-11T01:56Z) Design review by three expert reviewers applied;
+  see `Revision note`.
 - [ ] `OD-1` to `OD-4` answered by the owner.
-- [ ] `EP-M0` Preflight: spike checkout, pinned base, baseline gates.
+- [ ] `EP-M0` Preflight: host tools, spike clone, pinned base, baseline gates.
 - [ ] `EP-M1` Spike commit S1: `BufferMode` promotion, behaviour preserved.
-- [ ] `EP-M2` Spike commit S2: `StateName`, instrumentation, tests; pushed.
-- [ ] `EP-M3` Statelet: validation note, documentation, gates, roadmap tick.
+- [ ] `EP-M2` Spike commit S2: plain `tracing` instrumentation and tests.
+- [ ] `EP-M3` Spike commit S3: Statelet conventions; branch published.
+- [ ] `EP-M4` Statelet: validation note, ADR, documentation, roadmap tick.
 
 ## Surprises & discoveries
 
 - Observation: upstream `ProcessBuffer` moved. Statelet's ADR 0002 cites
   `src/process/buffer.rs` and ADR 0004's illustration cites `src/process.rs`;
   the live path is `src/process/buffer/mod.rs`. Evidence: the GitHub tree at
-  `mdtablefix@15463fbb283d633a98cde820497da8bb6fef7adb`. Impact: the note cites
-  the live path; the ADRs are historical and stay as written.
-- Observation: the local Lody mirror of `mdtablefix` is three months stale
-  (`f900447`, 2026-09-13). Evidence: `git log -1` in the mirror against the
-  GitHub API. Impact: `EP-M0` clones from GitHub, not from the mirror.
+  the pinned commit. Impact: the note cites the live path; the ADRs are
+  historical and stay as written.
+- Observation: ADR 0002 says `mdtablefix`'s roadmap "already proposes
+  promoting that boolean to a small enum". It does not. Its task 1.2.1 covers
+  "boolean transition parameters or return values" with "more than two
+  meaningful outcomes"; `in_table` is a two-valued field. Evidence: `mdtablefix`
+  `docs/state-machine-abstractions-roadmap.md` at the pinned commit. Impact:
+  on the evidence available, `BufferMode` would exist for Statelet's sake,
+  which is why `OD-3` recommends option (b) and why the note counts commit S1
+  as an adoption cost.
+- Observation: the local Lody mirror of `mdtablefix` is three months stale.
+  Evidence: `f900447` (2026-09-13) against the GitHub API. Impact: `EP-M0`
+  clones from GitHub.
 - Observation: Statelet's manifest says `publish = false`, and crates.io
   refuses packages with dependencies outside crates.io. Evidence: `Cargo.toml`;
-  the Cargo Book, "Specifying Dependencies". Impact: the spike can only live on
-  an unmerged branch (`D1`).
+  the Cargo Book, "Specifying Dependencies". Impact: the Statelet commit can
+  only live on an unmerged branch (`D1`).
 - Observation: the note contract admits four fields, but ADR 0008 asks this
-  note to record which field-name form `mdtablefix` used, and roadmap 2.2.1
-  asks for a before/after comparison. Evidence: ADR 0008 "Outstanding
-  decisions"; `tests/state_name_consumption_contract/parse.rs` bounds the
-  register at the next second-level heading. Impact: both go in sections after
-  the register (`D7`).
-- Observation: a span with no event inside it is invisible to `tracing-test`,
-  which `mdtablefix` uses for all tracing tests. Evidence: `tracing-test`
-  captures formatted event lines. Impact: the spike needs its own small capture
-  subscriber (`D5`), and its size is evidence for the note.
+  note to record the field-name form and the roadmap asks for a comparison.
+  Evidence: ADR 0008 "Outstanding decisions"; the contract bounds the register
+  at the next second-level heading. Impact: both go in sections after the
+  register (`D8`).
+- Observation: `tracing-test`, which `mdtablefix` uses for every tracing
+  test, cannot see a span that contains no event. Evidence: it captures
+  formatted event lines. Impact: the spike needs its own capture subscriber
+  (`D5`), and its size is evidence for the note.
+- Observation: `flush`'s branch for a non-empty buffer outside table mode
+  cannot be reached through the driver: lines enter `buf` only while the mode
+  is, or becomes, table mode. Evidence: the two `buf.push` sites in
+  `src/process/buffer/mod.rs`; found by design review. Impact: the tests that
+  cover that branch must set fields directly, so they live inside the crate
+  (`D5`); the correlated-state finding goes in the note.
 - Observation: no contract ties ticking roadmap 2.2.1 to a note existing.
   Evidence: a code-graph search of the test suite for roadmap-completion checks
   found them only in the macro-cost and exit-register contracts. Impact: the
-  tick is guarded by this plan's `EP-M3` acceptance alone.
+  tick is guarded by `EP-M4`'s acceptance alone.
+- Observation: `make spelling` did not read this file while it was untracked
+  and failed once it was staged. Evidence: two runs either side of `git add`.
+  Impact: stage new documents before trusting the Markdown gates.
 
 ## Decision log
 
 - D1. Decision: the annotation lives on an unmerged spike branch in
-  `leynos/mdtablefix` that depends on Statelet through a Git dependency pinned
-  by `rev`. Rationale: the task says "the real `mdtablefix` parser path", and
-  the note's evidence shape is `<repo>@<sha>:<path>`. Vendoring `ProcessBuffer`
-  into a Statelet `examples/` crate (design §4 permits it "if vendored
-  locally") was rejected: the type depends on `mdtablefix`'s classifier, table
-  reflow, and wrap modules, so a vendored copy would be a rewrite, and its
-  evidence would cite Statelet, not `mdtablefix`. A path dependency was
-  rejected as unreproducible. Copying the trait into `mdtablefix` was rejected
-  because it would not exercise the crate. Date/Author: 2026-12-11, planning
-  agent.
-- D2. Decision (pending `OD-3`): promote `in_table: bool` to
-  `BufferMode { Text, Table }` on the spike only, as a separate first commit,
-  with a handwritten `StateName` implementation returning `"Text"` and
-  `"Table"`. Rationale: `StateName` needs a named type; ADR 0004's illustration
-  names this enum and these labels as the form the 2.2.1 note takes; separating
-  the commit lets a reader see the promotion's cost apart from the
-  annotation's. It is not a refactor landed upstream, so ADR 0004's prohibition
-  holds. The strongest alternative, a blocked `Not a named type` note against
-  untouched code, is honest but produces no `StateName` evidence and leaves
-  task 3.2.1 with one fewer admissible note. Date/Author: 2026-12-11, planning
-  agent.
-- D3. Decision: annotate exactly three boundaries: `handle_table_line`,
-  `handle_fence_line`, and `flush`. Rationale: these are the methods that read
-  or write the mode. `new` constructs; `push_out` never touches the mode;
-  `push_verbatim` and `finish` only delegate to `flush`, so a span on them
-  would nest a second span around the same transition. Each exclusion is
-  recorded in the note. Date/Author: 2026-12-11, planning agent.
-- D4. Decision: each boundary records its outcome at exactly one site, by
-  keeping the existing body as written and recording from its result. The
-  outcome vocabulary is fixed before the tests are written and is bounded: at
-  most four labels per boundary, lower-case `snake_case` static literals.
-  Candidate vocabulary, to be confirmed in `EP-M2` and recorded here:
-  `handle_table_line`: `opened`, `buffered`, `released`, `passed`;
-  `handle_fence_line`: `emitted`, `declined`; `flush`: `empty`, `reflowed`,
-  `rejected`, `verbatim`. Rationale: one site per boundary keeps the diff small
-  and keeps field recording from drifting between return paths. If the body's
-  result cannot distinguish the labels without touching the predicates, the
-  Architecture tolerance fires; that outcome is evidence, not a defect to
-  engineer around. Date/Author: 2026-12-11, planning agent.
-- D5. Decision: the spike's tracing tests are integration tests in
-  `mdtablefix`'s `tests/` directory, driving the public
-  `mdtablefix::process::process_stream_opts`, with a small local capture
-  subscriber built on `tracing::subscriber::with_default`. Rationale: the
-  public API is the boundary that owns the promise; `tracing-test` cannot see
-  spans that contain no event; Statelet's own capture subscriber is documented
-  as local and not for import. The helper's line count is recorded in the note
-  as the test cost of the baseline, which bears on RFC 0004 and roadmap task
-  6.3.1. Date/Author: 2026-12-11, planning agent.
-- D6. Decision (pending `OD-4`): build-time and artefact-size measurement is
-  deferred to roadmap task 2.2.3. Rationale: neither 2.2.1 nor 2.2.2 names it;
-  the only defined format is the Phase 4 macro-cost template, whose candidate
-  identity requires a macro revision that does not exist; measuring half the
-  baseline would mislead. Date/Author: 2026-12-11, planning agent.
-- D7. Decision: the note carries three second-level sections after the
-  register: `Observations`, `Reviewability comparison`, and `Field-name form`.
-  Rationale: the register is bounded by the next second-level heading, so the
-  sections are outside the contract and cannot break it, yet travel with the
-  note that tasks 2.2.3 and 3.2 read. Date/Author: 2026-12-11, planning agent.
-- D8. Decision: no Verus proof and no Kani harness; property tests carry the
-  quantified obligations. See `Verification plan` for the reasoning and the
-  condition under which this is revisited. Date/Author: 2026-12-11, planning
-  agent.
-- D9. Decision: the spike uses the braced constant form
-  (`{statelet::fields::TRANSITION_NAME} = ...`) on all three boundaries, and
-  the note shows one attribute rewritten in the dotted-literal form beside it.
-  Rationale: with dotted literals the spike would not consume
-  `statelet::fields` at all, so the constants are the form under test; the
-  side-by-side answers ADR 0008's outstanding question. `mdtablefix`'s lock
-  already resolves `tracing` 0.1.44 and `tracing-attributes` 0.1.31, which the
-  braced form needs. Date/Author: 2026-12-11, planning agent.
+  `leynos/mdtablefix`; its last commit depends on Statelet through a Git
+  dependency pinned by `rev`. Rationale: the task says "the real `mdtablefix`
+  parser path", and the note's evidence shape is `<repo>@<sha>:<path>`.
+  Vendoring `ProcessBuffer` into a Statelet `examples/` crate (design §4
+  permits it "if vendored locally") was rejected: the type depends on
+  `mdtablefix`'s classifier, table reflow, and wrap modules, so a copy would be
+  a rewrite whose evidence cites Statelet. A path dependency was rejected as
+  unreproducible. Copying the trait into `mdtablefix` was rejected because it
+  would not exercise the crate. The decision sets a precedent for tasks 2.2.2,
+  3.1.2, and 4.2.1, so `EP-M4` records it as an ADR. Date/Author: 2026-12-11,
+  planning agent.
+- D2. Decision (pending `OD-3`; default option (b)): the spike promotes
+  `in_table: bool` to a private enum `BufferMode { Text, Table }` so the
+  conventions can be exercised, but the note's register describes the base
+  commit, records `Not a named type`, and blocks. Rationale: `StateName` needs
+  a named type, so the spike needs the enum to test the conventions at all. ADR
+  0004 reads a note against what has landed; an enum that lives only on a spike
+  has not. The first draft of this plan recorded `Enumerated` against the spike
+  and argued that this yields one more admissible note; review rejected that as
+  choosing the design by the evidence it yields. Date/Author: 2026-12-11,
+  planning agent after design review.
+- D3. Decision: the spike is three commits. S1 promotes the mode. S2 adds
+  `#[tracing::instrument]` with dotted-literal field names and an inherent
+  `label` method, with no Statelet dependency, and adds all tests. S3 adds the
+  dependency, replaces `label` with a handwritten `StateName` implementation,
+  and replaces the dotted literals with the braced constants. Rationale: design
+  §13.6 and §13.7 and terms of reference §7.1 test the conventions against plain
+  `#[tracing::instrument]`, not against silence. A single base-to-final diff
+  would credit Statelet with the enum and with everything `tracing` does.
+  `git diff S2..S3` is the Statelet-attributable delta, and the tests passing
+  unchanged across it is itself a finding. Date/Author: 2026-12-11, planning
+  agent after design review.
+- D4. Decision: each boundary records `transition.outcome` at every return
+  path, with one static literal per site, by
+  `tracing::Span::current().record(...)` placed immediately before the existing
+  `return` or at the end of the arm. Nothing else in the bodies changes. The
+  vocabulary is fixed here, by site, in source order:
+  - `handle_table_line`: the `opens_table_run` arm records `buffered`; the
+    not-in-table arm `passed`; the blank-line arm `released_blank`; the
+    block-boundary arm `released_block`; the indented-content arm
+    `released_indented`; the pipe-or-structural arm `buffered`; the final
+    fall-through `released_other`.
+  - `handle_fence_line`: the non-marker arm records `declined`; the marker
+    path `emitted`.
+  - `flush`: the empty-buffer arm records `empty`; the invalid-candidate arm
+    `rejected`; the reflow path `reflowed`; the not-in-table arm `verbatim`.
+  That is thirteen sites and twelve distinct labels. `transition.event` is a
+  fixed literal per boundary: `table_line` and `flush_requested`; for
+  `handle_fence_line` it is `fence_marker` or `other_line`, projected from the
+  `is_fence_marker` argument by a label-only local helper. Rationale:
+  `#[tracing::instrument]` offers no hook after the body, and its `ret` option
+  emits a separate event, not a field. The first draft asked for one recording
+  site per boundary; review showed that needs a wrapper or inner function
+  (forbidden: it moves the branch logic), or a derivation from the return value
+  that cannot tell the release reasons apart and has nothing to read for
+  `flush`, which returns `()`. Recording per return path matches the published
+  walkthrough, keeps every predicate where it is, and makes the baseline's
+  boilerplate and drift risk visible instead of hiding it. A table row arriving
+  in table mode also takes the `opens_table_run` arm, so "opened" is not a
+  separate label: a reader derives it from `transition.state.before`.
+  Date/Author: 2026-12-11, planning agent after design review.
+- D5. Decision: the spike's tracing tests are unit tests inside the crate,
+  in `#[cfg(test)]` child modules of `src/process/buffer/`, with one local
+  capture subscriber. Property tests call `crate::process::process_stream_opts`
+  from there. Rationale: the instrumented boundaries are `pub(super)`, one
+  outcome is reachable only by setting private fields, and a helper shared
+  between integration-test binaries would trip `dead_code` under denied
+  warnings with `#[allow]` forbidden. `tracing-test` cannot see spans without
+  events, and Statelet's capture subscriber is documented as local and not for
+  import. The helper's line count goes in the note as the test cost of the
+  baseline (it bears on RFC 0004 and roadmap task 6.3.1). Date/Author:
+  2026-12-11, planning agent after design review.
+- D6. Decision: no new `rstest-bdd` feature file is added on the spike.
+  Rationale: `mdtablefix`'s behaviour-driven layer drives the compiled binary
+  through `assert_cmd`, and the binary's output does not change. The new
+  behaviour is visible only to an in-process tracing subscriber on private
+  boundaries. Binding scenarios in `tests/` would need a second copy of the
+  capture subscriber. The acceptance scenarios are written in
+  `Verification plan` in Gherkin and each is mapped to a named test. Revisit
+  condition, checked at `EP-M0`: if the binary already exposes a switch that
+  prints spans, one scenario through the binary becomes applicable and this
+  decision is reopened with the owner. Date/Author: 2026-12-11, planning agent
+  after design review.
+- D7. Decision (pending `OD-4`): build-time and artefact-size measurement is
+  deferred to roadmap task 2.2.3, and `EP-M4` adds a bullet to that task saying
+  so. Rationale: neither 2.2.1 nor 2.2.2 names it; the only defined format is
+  the Phase 4 macro-cost template, whose candidate identity needs a macro
+  revision; measuring half the baseline would mislead. Date/Author: 2026-12-11,
+  planning agent.
+- D8. Decision: after the register the note carries five second-level
+  sections: `Observations`, `Comparison`, `Diagnostic questions`,
+  `Field-name form`, and `Findings against`. Rationale: the register is bounded
+  by the next second-level heading, so these sections cannot break the
+  contract, yet travel with the note that tasks 2.2.3 and 3.2 read.
+  Date/Author: 2026-12-11, planning agent.
+- D9. Decision: no Verus proof and no Kani harness; exhaustive tables and
+  property tests carry the obligations. See `Verification plan`. Date/Author:
+  2026-12-11, planning agent.
+- D10. Decision: S3 uses the braced constant form
+  (`{statelet::fields::TRANSITION_NAME} = ...`) on all three boundaries.
+  Rationale: with dotted literals S3 would not consume `statelet::fields`, so
+  the constants are the form under test, and S2 already shows the dotted form
+  on the same code. `mdtablefix`'s lock resolves `tracing` 0.1.44 and
+  `tracing-attributes` 0.1.31, which the braced form needs. Whether the braces
+  hurt reviewability is the owner's reading, not the author's. Date/Author:
+  2026-12-11, planning agent.
 
 ## Outcomes & retrospective
 
 Not started. At completion, compare the result with `Purpose`, record the final
-measured churn in both repositories against `Tolerances`, and state which
-register statuses the observation produced and why.
+measured churn in both repositories against `Tolerances`, state which register
+statuses the observation produced and why, and list the findings against the
+baseline.
 
 ## Context and orientation
 
@@ -395,15 +489,17 @@ Statelet (`leynos/statelet`, this repository):
   compiled conventions-only example as a doctest.
 - `docs/users-guide.md`, section "Conventions-only usage pattern": the
   walkthrough delivered by task 2.1.3. Read it before writing spike code.
-- `docs/phase-2-validation-note-template.md`: the blank note form.
-- `docs/validation-notes/README.md`: how to write a note. The directory holds
-  no note yet.
+- `tests/transition_fields/capture.rs` (305 lines): Statelet's own test
+  capture subscriber. Read it as a model; do not import it.
+- `docs/phase-2-validation-note-template.md` and
+  `docs/validation-notes/README.md`: the blank note form and how to fill it.
+  The directory holds no note yet.
 - `tests/state_name_consumption_contract.rs` and its module directory: the
   contract. Its scenario `committed_state_name_notes_are_usable` scans
   `docs/validation-notes/` at test time and checks every file that carries the
   line `<!-- state-name-note -->`.
 - `docs/adrs/adr-0004-define-the-statename-consumption-evidence.md`: the rule
-  that reads notes; `docs/adrs/adr-0008-...md`: the field contract.
+  that reads notes. `docs/adrs/adr-0008-...md`: the field contract.
 
 What the contract checks in a note, as read from the test sources: the header
 row is exactly `| Field | Status | Evidence |`; exactly four data rows in the
@@ -416,9 +512,10 @@ backticks, then `returns` or `yields`, then each label in backticks; the
 `identifier-need` cell names a consumer from the search set (subscriber,
 tracing, metrics, recorder, model checker, documentation) or says none exist,
 and its mention of a property (equality, stability, ordering, compact encoding)
-agrees with its status. A literal `|` inside a cell breaks the row. The file
-name, the first-level heading, and the `Roadmap task:` line are not checked by
-code.
+agrees with its status. A literal vertical bar inside a cell breaks the row. A
+blocked status makes the note resolve to "not resolved"; it does not fail the
+test. The file name, the first-level heading, and the `Roadmap task:` line are
+not checked by code.
 
 `mdtablefix` (`leynos/mdtablefix`, public, default branch `main`), at
 `15463fbb283d633a98cde820497da8bb6fef7adb`:
@@ -426,24 +523,32 @@ code.
 - `src/process/buffer/mod.rs` (287 lines): `ProcessBuffer`, with fields `out`,
   `table_lines`, `buf`, `in_table`, `ellipsis`, `code_emphasis`, and methods
   `new`, `push_out`, `finish`, `flush`, `push_verbatim`, `handle_fence_line`,
-  `handle_table_line`. All are `pub(super)`.
+  `handle_table_line`. All are `pub(super)`. `flush` returns `()`;
+  `handle_fence_line` returns `bool`; `handle_table_line` returns
+  `Option<String>`.
 - `src/process/buffer/tests.rs` (323 lines): unit tests; 22 mentions of
   `in_table`, two fixtures that build the struct by literal.
 - `src/process/pipeline.rs`: `walk_fences_and_tables`, the only production
-  caller.
-- `src/process/mod.rs`: public `process_stream_opts`, `process_stream_inner`,
-  `process_stream`, `process_stream_no_wrap`, and `Options`.
+  caller. For each line it calls `handle_fence_line`; inside a fence it calls
+  `push_out`; otherwise it calls `handle_table_line` and, when that returns a
+  line, `flush` and then `push_out`. It ends with `finish`, which calls `flush`.
+  `handle_table_line` itself calls `flush` on four of its paths, and
+  `handle_fence_line` reaches `flush` through `push_verbatim`, so `flush` spans
+  appear both nested and at top level.
+- `src/process/mod.rs`: public `process_stream_opts` and `Options`.
 - `Cargo.toml`: package `mdtablefix` 0.6.1, workspace with `test-macros`,
   toolchain `nightly-2026-11-13`; `tracing = "0.1"` is a normal dependency.
+  Statelet has no dependencies, no unstable features, and no `rust-version`, so
+  it compiles under that toolchain.
 - `docs/adrs/0004-state-machine-abstractions.md` and
   `docs/developers-guide.md` §1: `mdtablefix`'s own decision to keep its state
-  machines explicit, and its local pattern (event-shaped methods, small enums
-  where a boolean hides intent, tracing at non-obvious branches). The spike is
-  consistent with that pattern and does not change those documents.
-- Gates: `make check-fmt`, `make lint`, `make test`. `make test` begins with
-  `cargo fetch --locked`, so the lockfile must be committed with the manifest.
-  `make verus` exists but covers the classifier, fence, and plan kernels, none
-  of which the spike touches.
+  machines explicit, and its local pattern. The spike is consistent with that
+  pattern and does not change those documents.
+- Gates: `make check-fmt`, `make lint`, `make test`. `make test` runs
+  `cargo fetch --locked` and then `cargo test`, so the lockfile is committed
+  with the manifest. `make lint` needs `whitaker`, `yamllint`, `actionlint`,
+  `rg`, and `uv` on the host. `make verus` covers kernels the spike does not
+  touch.
 
 The Statelet `Makefile` also mentions `mdtablefix` 0.6.1. That is the formatter
 binary used by `make fmt`; it is unrelated to the spike.
@@ -455,11 +560,12 @@ records are a miscounted module list (missed scope), splits forced by the
 400-line cap (repository constraint), and lint-driven refactors. Task 2.1.3 set
 churn budgets of zero code, zero configuration, and 300 documentation lines
 across five files and recorded no revision. Tasks 1.1.2 and 1.2.3 each needed
-an owner-approved file-count increase of one or two files for documentation
-sync. Two lessons shape this plan's budgets: count the files the 400-line cap
-will force before estimating, and list every documentation sync target by name.
-No earlier plan changed a second repository, so the spike's code budget has no
-direct precedent; it is built bottom-up above.
+an owner-approved increase of one or two files for documentation sync. Three
+lessons shape this plan's budgets: count the files the 400-line cap forces
+before estimating; list every documentation target by name and leave room for
+two more; and size test helpers from a real example. No earlier plan changed a
+second repository, so the spike's code budget has no direct precedent and is
+built bottom-up.
 
 Stale items reconciled against the tree, none of which this task repairs unless
 stated:
@@ -467,16 +573,19 @@ stated:
 - Roadmap 2.1.3, the only prerequisite, is ticked on `main` (pull request
   217). Its ExecPlan's status line still says delivery is pending; it is
   historical.
-- ADR 0002 illustrates `#[derive(StateName)]`; derive is deferred, so the
-  spike writes the implementation by hand.
+- ADR 0002's claim about `mdtablefix`'s roadmap, and its file path, are stale
+  (see `Surprises & discoveries`). The new ADR in `EP-M4` records the
+  correction without editing ADR 0002.
+- ADR 0002 and ADR 0004 illustrate `#[derive(StateName)]`; derive is
+  deferred, so the spike writes the implementation by hand.
 - ADR 0001 is still `Proposed` although the design and terms of reference
   rely on it. Out of scope.
 - Several documents write "ADR 003" or "ADR 004" for ADR 0003 and ADR 0004.
   Out of scope.
 - `mdtablefix`'s own state-machine roadmap leaves its tasks 1.2.1 and 1.2.2
   unticked. The spike does not discharge them and must not tick them.
-- Design §4 lists `statelet` as published; the manifest says otherwise and ADR
-  0003 leaves publication open. Out of scope.
+- Design §4 lists `statelet` as published; the manifest says otherwise and
+  ADR 0003 leaves publication open. Out of scope.
 
 ## Conformance basis
 
@@ -503,24 +612,25 @@ Requirements derived for this plan:
 - `REQ-note`: a validation note in the ADR 0004 shape is committed with
   cited evidence (design §12; ADR 0004 gate S1).
 - `REQ-compare`: the note lets a reader compare before and after
-  reviewability (roadmap 2.2.1).
+  reviewability, against plain `tracing` as well as the original (roadmap 2.2.1
+  and 2.2.3; design §13.6 and §13.7).
 - `REQ-field-form`: the note records which field-name form was used (ADR
   0008, outstanding decisions).
 - `REQ-not-owned`: no refactor lands in a repository this roadmap does not
-  own (ADR 0004, admissibility).
+  own, and a note is read against what has landed (ADR 0004, admissibility).
 - `REQ-bounded-values`: field values are low-cardinality strings without
   payloads (ADR 0008).
 
 Trace links:
 
 ```plaintext
-REQ-real-path      -> D1 -> EP-M0, EP-M2 -> mdtablefix@<sha>:src/process/buffer/mod.rs
-REQ-conventions    -> D2, D3, D9 -> EP-M2 -> INV-fidelity, INV-presence tests
-REQ-ordinary-rust  -> D4 -> EP-M1, EP-M2 -> INV-noninterference; diff review check
-REQ-note           -> D7 -> EP-M3 -> committed_state_name_notes_are_usable
-REQ-compare        -> D7 -> EP-M3 -> note section "Reviewability comparison"
-REQ-field-form     -> D9 -> EP-M3 -> note section "Field-name form"
-REQ-not-owned      -> D1 -> EP-M2 -> spike pull request is draft and unmerged
+REQ-real-path      -> D1 -> EP-M0, EP-M3 -> mdtablefix@<cited>:src/process/buffer/mod.rs
+REQ-conventions    -> D3, D4, D10 -> EP-M2, EP-M3 -> INV-label, INV-fidelity, INV-presence tests
+REQ-ordinary-rust  -> D4 -> EP-M1 to EP-M3 -> predicate-diff check; INV-noninterference
+REQ-note           -> D2, D8 -> EP-M4 -> committed_state_name_notes_are_usable
+REQ-compare        -> D3, D8 -> EP-M4 -> note sections Comparison, Diagnostic questions
+REQ-field-form     -> D10 -> EP-M4 -> note section Field-name form
+REQ-not-owned      -> D1, D2 -> EP-M3, EP-M4 -> pull request unmerged; register per OD-3
 REQ-bounded-values -> D4 -> EP-M2 -> INV-vocabulary test
 ```
 
@@ -528,210 +638,258 @@ REQ-bounded-values -> D4 -> EP-M2 -> INV-vocabulary test
 
 ### Abstract model
 
-The model is written before the code so the annotation can be checked against
+The model is written before the code, so the annotation is checked against
 something other than itself.
 
 A buffer has a mode `m` in `{Text, Table}`. Three boundaries observe it. Each
 completed call to a boundary `b` produces one observation
-`(name, before, event, outcome)` where `name` identifies `b`, `before` is the
-label of the mode held when the call began, `event` is a fixed class for `b`,
-and `outcome` is drawn from a finite set `O(b)`. Write `label` for the function
-from modes to strings, and `next(b, before, outcome)` for the mode the buffer
-holds after the call. `next` is a table over the finite set of observations and
-is written in the test, independently of the production code, from the rustdoc
-of each method.
+`(name, before, event, outcome, depth)`, where `before` is the label of the
+mode held when the call began, `outcome` is drawn from the finite set `O(b)`
+fixed in `D4`, and `depth` is 0 for a call made by the driver and 1 for a
+`flush` made from inside another boundary. Write `label` for the function from
+modes to strings. For top-level observations write `next(b, outcome)` for the
+mode the buffer holds afterwards. `next` is written in the test from each
+method's rustdoc, independently of the production code: `handle_table_line`
+leaves `Table` after `buffered` and `Text` after anything else;
+`handle_fence_line` leaves the mode unchanged after `declined` and `Text` after
+`emitted`; `flush` always leaves `Text` through the driver.
 
 ### Invariants and lemmas
 
 - `INV-label`: `label` is total and injective, with range
-  `{"Text", "Table"}`. What must be shown: each variant returns its literal and
-  the two differ.
+  `{"Text", "Table"}`.
 - `INV-fidelity`: for every boundary call, `before` equals `label(m)` for the
-  mode `m` held at entry, not the mode after the call.
+  mode held at entry, not the mode after the call.
 - `INV-presence`: every completed boundary call yields a span that declares
   and carries `transition.name`, `transition.state.before`, `transition.event`,
   and `transition.outcome`, and does not declare `transition.error` (all three
   boundaries are infallible).
 - `INV-vocabulary`: every recorded `outcome` is a member of `O(b)`, and every
-  member of `O(b)` is reachable.
-- `INV-chain`: in the observation sequence of one document, each
-  observation's `before` equals `label(next(...))` of the previous observation,
-  and the first is `"Text"`. This is the lemma that connects `INV-fidelity` to
-  arbitrary inputs: a `before` recorded after mutation, or a mislabelled
-  outcome, breaks the chain.
-- `INV-noninterference`: for every input and every `Options` value used, the
-  output of `process_stream_opts` is identical whether or not a subscriber is
-  installed and whatever level it enables. Field expressions run only when the
-  span is enabled, so this is where an annotation that mutates, panics, or
-  reorders would show.
-- `INV-preservation`: the spike's output equals the base commit's output for
-  every input. What must be shown: the `BufferMode` promotion is a renaming
-  under the bijection `false` to `Text`, `true` to `Table`.
+  member of `O(b)` is recorded by some test.
+- `INV-chain`: among the depth-0 observations of one document, in creation
+  order, the first `before` is `"Text"` and each later `before` equals
+  `label(next(...))` of the one preceding it.
+- `INV-nesting`: every depth-1 `flush` observation has the same `before` as
+  its parent, and its parent is a `handle_table_line` whose outcome begins
+  `released_`, or a `handle_fence_line` with outcome `emitted`.
+- `INV-noninterference`: for every generated input, the output of
+  `process_stream_opts` is identical under three conditions: no subscriber, a
+  capture subscriber enabling `TRACE`, and a subscriber whose maximum level is
+  `DEBUG`.
+- `INV-preservation`: the output at S1 equals the output at the base for
+  every input. What must be shown: the promotion is a renaming under the
+  bijection `false` to `Text`, `true` to `Table`.
+
+`INV-chain` cannot detect a wrong label that shares its `next` with the right
+one (for example `released_blank` recorded where `released_block` belongs).
+Label correctness per site is owned by the table tests, not the property.
 
 ### Axioms
 
-- `AXIOM-1`: `#[tracing::instrument]` evaluates `fields(...)` expressions at the
-  beginning of the function body, and accepts dotted names, braced constant
-  names, and empty fields recorded later (tracing documentation for
-  `attr.instrument`). Exercised by the `INV-fidelity` test.
+- `AXIOM-1`: `#[tracing::instrument]` evaluates `fields(...)` expressions at
+  the beginning of the function body, and accepts dotted names, braced constant
+  names, and empty fields recorded later (`tracing` documentation,
+  `attr.instrument`). Exercised by the `INV-fidelity` tests.
 - `AXIOM-2`: `Span::record` on an undeclared field drops the value silently
-  (ADR 0008; Statelet's `AXIOM-undeclared-dropped` control). Exercised by the
-  `INV-presence` negative control.
+  (ADR 0008). Exercised by the `INV-presence` negative control.
 - `AXIOM-3`: `tracing::subscriber::with_default` scopes a subscriber to the
-  current thread for the closure's duration, and callsite interest is rebuilt
-  when the dispatcher changes. Exercised by every capture test; the helper calls
-  `tracing::callsite::rebuild_interest_cache` as Statelet's does.
-- `AXIOM-4`: crates.io refuses packages that depend on code outside crates.io
-  (the Cargo Book). Not exercised; it is why the spike is unmergeable.
-- `AXIOM-5`: `mdtablefix`'s existing suites are a faithful specification of its
-  output. Not re-verified; `INV-preservation` leans on it.
+  current thread; `Span::current()` works only if the subscriber implements
+  `current_span`; callsite interest is cached process-wide and must be rebuilt
+  with `tracing::callsite::rebuild_interest_cache` when the dispatcher changes.
+  Exercised by every capture test.
+- `AXIOM-4`: crates.io refuses packages that depend on code outside
+  crates.io (the Cargo Book). Not exercised; it is why S3 cannot merge.
+- `AXIOM-5`: `mdtablefix`'s existing suites are a faithful specification of
+  its output. Not re-verified; `INV-preservation` leans on it.
 
 ### Methods, artefacts, and non-vacuity
 
-All artefacts are on the `mdtablefix` spike branch unless stated.
+All artefacts are on the spike branch. New modules are `#[cfg(test)]` children
+of `src/process/buffer/`: `transition_capture.rs` (the subscriber),
+`transition_tests.rs` (tables and snapshot), and `transition_props.rs`
+(properties). The subscriber records, for each span that declares
+`transition.name`, its declared field names, recorded values with whether each
+arrived as a string or as `Debug`, and its parent; it keeps an enter-and-exit
+stack so `current_span` is correct for nested spans. Spans without
+`transition.name` are ignored, so unrelated instrumentation cannot disturb a
+count.
 
-`INV-label`: two `rstest` cases in `src/process/buffer/tests.rs`, asserting
-each literal with `googletest` and that the two differ. A finite two-point
-domain needs no property test. Negative control: swapping the two literals
-fails both cases.
+`INV-label`: two `rstest` cases asserting each literal with `googletest` and
+that the two differ; written against `label` at S2 and repointed to
+`state_name` at S3. A two-point domain needs no property test. Negative
+control: swapping the literals fails both.
 
-`INV-fidelity` and `INV-presence`: an `rstest` table in
-`tests/process_buffer_transitions.rs` with one row per (prior mode, boundary,
-input class), each asserting the full captured field set with
-`pretty_assertions`, and asserting `transition.error` is not declared. Rows
-must include, at minimum: a table row from `Text`; a pipe continuation from
-`Table`; a blank line from `Table`; a block-prefixed pipe line from `Table`; an
-indented pipe line from `Table`; a non-table line from `Text`; a fence marker
-from each mode; a non-marker line offered to `handle_fence_line`; a flush of an
-empty buffer; a flush of a valid table; a flush of an invalid table candidate.
-Non-vacuity: each row first asserts that exactly the expected number of spans
-was captured, so an absent span cannot satisfy an absence assertion. Negative
-controls, run once and recorded in `Progress`, then reverted: move the `before`
-expression after the mutation (expect the `Text`-to-`Table` row to fail);
-delete one field declaration (expect `AXIOM-2`'s silent drop to fail the
-presence row).
+`INV-fidelity` and `INV-presence`: an `rstest` table calling each boundary
+directly on a buffer built in a stated state, one row per return site in `D4`
+(thirteen rows), plus a second row for the `opens_table_run` arm entered in
+table mode. Each row asserts the full field set of the boundary's own span with
+`pretty_assertions`, that every value arrived as a string, and that
+`transition.error` is not declared. Non-vacuity: each row first asserts the
+exact number of spans captured per boundary name, nested `flush` included, so
+an absent span cannot satisfy an absence assertion. Negative controls, each run
+once, its failure message recorded in `Progress`, then reverted: declare
+`transition.state.before` empty and record it after the mode is assigned (the
+text-to-table row must fail); delete one outcome `record` line (its row must
+fail on a missing value); delete one field declaration while keeping its
+`record` (the row must fail, showing `AXIOM-2`).
 
-`INV-vocabulary`: one deterministic test walks a fixture document that reaches
-every label in every `O(b)` and asserts the set of observed labels equals the
-declared set, both directions. This is also the reachability witness for the
-property tests below.
+`INV-vocabulary`: a test collecting the outcomes recorded across the table rows
+and asserting set equality with the declared `O(b)` in both directions.
+`flush`'s `verbatim` is reachable only by setting fields directly, and the row
+says so in a comment.
 
-`INV-chain` and `INV-noninterference`: `proptest` properties in
-`tests/process_buffer_transition_props.rs`. The generator builds documents of 0
-to 24 lines from a weighted alphabet of line classes: table row, pipe-led
-delimiter, bare delimiter, pipe continuation without a leading pipe, blank,
-prose, fence marker, block-prefixed pipe line, quoted pipe line, indented pipe
-line. Non-vacuity: no `prop_assume` filtering; the `INV-vocabulary` fixture is
-expressed in the same alphabet, which shows every outcome is generable; a
-seeded-fault run (record `before` after mutation) must make `INV-chain` fail
-with a shrunk counter-example of at most three lines. Bound and gap: 24 lines
-and one alphabet; inputs outside the alphabet (HTML tables, front matter) are
-covered only by `AXIOM-5`.
+`INV-chain`, `INV-nesting`, and `INV-noninterference`: `proptest` properties.
+The generator builds documents of 0 to 24 lines from a weighted alphabet of
+line classes: table row, pipe-led delimiter, bare delimiter, pipe continuation
+without a leading pipe, blank, prose, fence marker, block-prefixed pipe line,
+quoted pipe line, indented pipe line. Non-vacuity: no `prop_assume` filtering;
+a deterministic fixture written in the same alphabet reaches every outcome the
+driver can reach (all but `verbatim`), which shows the generator can produce
+them; and the seeded fault used for `INV-fidelity` must make `INV-chain` fail
+with a shrunk counter-example of at most three lines. The interest cache is
+rebuilt before each condition of `INV-noninterference`. Honest limit: after a
+capture run in the same process a "no subscriber" run may still evaluate field
+expressions, so the property claims equal output under each condition, not that
+the expressions never ran. Bound and gap: 24 lines and one alphabet; inputs
+outside it (HTML tables, front matter) rest on `AXIOM-5`.
 
-`INV-preservation`: `mdtablefix`'s full existing suite passing at commit S1
-with no expectation changed except the mechanical edits in
+`INV-preservation`: `mdtablefix`'s full existing suite passing at S1 with no
+expectation changed except the mechanical edits in
 `src/process/buffer/tests.rs`. Evidence: `make test` exit status at the base
-and at S1, and `git diff --stat <base>..S1` showing only the two buffer files.
-Residual gap: this is sampled evidence resting on `AXIOM-5`; no differential
+and at S1, and `git diff --stat <base>..<S1>` listing only the two buffer
+files. Residual gap: sampled evidence resting on `AXIOM-5`; no differential
 oracle against the base binary is built, because the promotion is a two-point
-renaming the compiler checks exhaustively at each `match`.
+renaming the compiler checks at each `match`.
 
 Snapshot: one `insta` snapshot of the observation sequence for the
-`INV-vocabulary` fixture, rendered one observation per line. The transition
-trace is the multivariant output this work introduces, and the snapshot is the
-artefact the note's diagnostics comparison points at. It contains only static
-labels, so it needs no normalization.
+deterministic fixture, one observation per line, indented by depth. The
+transition trace is the multivariant output this work introduces, and the
+snapshot is the artefact the note's `Diagnostic questions` section reads. It
+holds only static labels and needs no normalization. It is created at S2 and
+must be byte-identical at S3.
 
-End-to-end: no new test. The command-line interface gains no flag and its
-output is unchanged; the existing `assert_cmd` and CLI snapshot suites are the
-end-to-end regression and must pass unmodified.
+End-to-end: no new test. The binary gains no flag and its output is unchanged;
+the existing `assert_cmd` and CLI snapshot suites are the end-to-end regression
+and must pass unmodified.
 
 Statelet side: the existing scenario `committed_state_name_notes_are_usable` is
-the test. Red: commit the note form with its `TBD` cells and observe the
-scenario fail naming `TBD`. Green: fill the cells. No new Rust is added to
-Statelet.
+the test. Red: create the note form with its `TBD` cells, uncommitted, and
+observe the scenario fail naming `TBD`. Green: fill the cells. No new Rust is
+added to Statelet.
 
 ### Formal verification decision
 
 Verus is not warranted. The work introduces no contractual business logic and
-no lemma over an unbounded domain that a pure kernel could carry: `label` is a
-two-arm total match the compiler already checks; the quantified obligations
-(`INV-chain`, `INV-noninterference`) are relations between a string-processing
-pipeline and a tracing subscriber, neither of which Verus can model without
-replacing them by trusted stubs, which would assume the property rather than
-prove it. Kani is not warranted for the same reason in bounded form: the
-pipeline is dominated by heap strings and vectors, the known solver cliff, and
-the tracing macros expand to atomics and thread-local dispatch that Kani
-sequentializes.
+no lemma over an unbounded domain that a pure kernel could carry. `label` is a
+two-arm total match the compiler already checks. The quantified obligations
+relate a string-processing pipeline to a tracing subscriber; Verus could model
+neither without trusted stubs, which would assume the property instead of
+proving it. Kani is not warranted for the bounded form either: the pipeline is
+dominated by heap strings and vectors, the known solver cliff, and the tracing
+macros expand to atomics and thread-local dispatch that Kani treats as
+sequential.
 
-This is revisited if implementation extracts a pure decision function, for
-example one mapping (mode, line class, flags) to an outcome. That domain is
-finite and small, and a Kani harness over it would then be proportionate. The
-Architecture tolerance already stops work before such an extraction, so the
-revisit happens in the plan, not in the code. No `assume`, `admit`, or trusted
-proof body is to be introduced under any circumstances, and no proof command is
-a gate for this plan.
+Every finite obligation here has at most fourteen points and is discharged by
+an exhaustive `rstest` table. The decision is revisited only if implementation
+introduces a pure decision function whose domain is too large to tabulate; the
+Constraints already forbid extracting one, so the revisit would happen in this
+plan, with the owner, not in the code. No `assume`, `admit`, or trusted proof
+body is to be introduced, and no proof command is a gate for this plan.
 
-### Suggested behaviour-driven development (BDD) feature
+### Acceptance scenarios
 
-Proposed path on the spike:
-`tests/features/process_buffer_transitions.feature`, bound with `rstest-bdd` in
-`tests/process_buffer_transitions_bdd.rs`. It serves `REQ-conventions` and
-`REQ-ordinary-rust` and is delivered in `EP-M2`.
+`D6` explains why these are not bound with `rstest-bdd`. Each is exercised by
+the named test in `src/process/buffer/transition_tests.rs` or
+`transition_props.rs`.
 
 ```gherkin
 Feature: ProcessBuffer transition boundaries are observable
   Maintainers can see state, event, and outcome for each table-buffer
   transition without the formatter's output changing.
 
-  Scenario: A table row opens a table run
-    Given a capturing tracing subscriber
-    When the document "| a | b |" then "|---|---|" then "| 1 | 2 |" is processed
-    Then the first "handle_table_line" transition starts in state "Text"
-    And its outcome is "opened"
-    And the next "handle_table_line" transition starts in state "Table"
+  Scenario: A table row is buffered from text mode
+    Given an empty buffer in "Text" mode
+    When the line "| a | b |" is handled as a table line
+    Then one "handle_table_line" transition is captured
+    And it starts in state "Text" with outcome "buffered"
 
-  Scenario: A blank line releases the table run
-    Given a capturing tracing subscriber
-    When a valid table followed by a blank line is processed
-    Then a "flush" transition starting in state "Table" has outcome "reflowed"
-    And the following "handle_table_line" transition starts in state "Text"
+  Scenario: A blank line releases a table run
+    Given a buffer in "Table" mode holding a valid table
+    When a blank line is handled as a table line
+    Then the "handle_table_line" transition has outcome "released_blank"
+    And a nested "flush" transition starts in state "Table" with outcome "reflowed"
 
-  Scenario: An invalid table candidate is rejected verbatim
-    Given a capturing tracing subscriber
-    When a lone pipe row followed by prose is processed
-    Then a "flush" transition has outcome "rejected"
-    And the processed output equals the input
+  Scenario: An invalid table candidate is rejected
+    Given a buffer in "Table" mode holding one pipe row
+    When the buffer is flushed
+    Then the "flush" transition has outcome "rejected"
 
-  Scenario: No transition reports an error field
-    Given a capturing tracing subscriber
-    When any fixture document is processed
-    Then no transition declares "transition.error"
+  Scenario: No transition declares an error field
+    Given the deterministic fixture document
+    When it is processed under a capturing subscriber
+    Then no captured transition declares "transition.error"
 
   Scenario: Observation does not change the output
-    Given a fixture document containing a table, a fence, and prose
-    When it is processed with and without a capturing subscriber
-    Then both outputs are identical
+    Given a generated document
+    When it is processed with no subscriber, a capturing subscriber, and a debug-level subscriber
+    Then all three outputs are identical
 ```
 
-The outcome labels in the feature follow `D4` and change with it.
+They map, in order, to the table rows for the first three, the fixture snapshot
+test for the fourth, and the `INV-noninterference` property for the fifth.
 
 ## Plan of work
 
 ### `EP-M0` Preflight (prototype; nothing pushed)
 
-Assigned: `REQ-real-path`. Create a fresh clone of `leynos/mdtablefix` outside
-`/tmp` (for example `~/spikes/mdtablefix-statelet-2-2-1`), record
-`git rev-parse origin/main` as the pinned base in `Progress`, and create the
-branch `statelet-2-2-1-processbuffer-baseline` from it. Run `mdtablefix`'s
-three gates on the untouched base and keep the logs; these are the "before"
-evidence and the baseline for the Behaviour tolerance. Record the Statelet
-commit to pin (`git rev-parse origin/main` in this repository). Confirm with
-`cargo tree -i tracing-attributes` that the resolved version is 0.1.31 or later.
+Assigned: `REQ-real-path`. Check the host first, because a missing tool fails a
+gate exactly as a real defect does:
 
-End state: a clean spike checkout with green baseline logs. Decision gate: if
-the base gates fail, stop and report; do not annotate a red tree. Recovery:
-delete the clone. Conformance check: base SHA and Statelet SHA recorded.
+```bash
+for tool in whitaker yamllint actionlint rg uv mold cargo; do command -v "$tool" || echo "MISSING $tool"; done
+df -h "$HOME" /tmp
+/usr/bin/ssh -T git@github.com
+```
+
+Expected: no `MISSING` line, free space on both filesystems, and a greeting
+naming `leynos`. Then clone to the fixed path
+`~/spikes/mdtablefix-statelet-2-2-1` (not under `/tmp`, and not indexed in
+CodeGraph):
+
+```bash
+GIT_SSH_COMMAND=/usr/bin/ssh /usr/bin/git clone git@github.com:leynos/mdtablefix.git \
+  ~/spikes/mdtablefix-statelet-2-2-1
+cd ~/spikes/mdtablefix-statelet-2-2-1
+git rev-parse origin/main
+git switch -c statelet-2-2-1-processbuffer-baseline origin/main
+```
+
+Record that SHA as `<base>` in `Progress`, and record the Statelet commit to pin
+(`git rev-parse origin/main` in this repository). Run `mdtablefix`'s three
+gates on the untouched base and keep the logs as the "before" evidence. Then
+answer five questions and record each answer:
+
+```bash
+env GIT_CONFIG_COUNT=0 cargo tree -i tracing-attributes
+git grep -n -E 'par_iter|rayon' -- src/process src/table.rs src/reflow.rs
+git grep -n -E 'ProcessBuffer|table-mode on|flushing on block boundary' -- '*.snap' src tests \
+  | grep -v '^src/process/buffer/mod.rs'
+git grep -n -l -E 'Cargo\.toml|\[dependencies\]|git *=' -- tests
+git grep -n -E 'tracing|log-level|verbose' -- src/main.rs src/command.rs
+```
+
+Expected, in order: version 0.1.31 or later; no parallel iteration on the
+buffer's path (if there is, tests drive `walk_fences_and_tables` directly); no
+test or snapshot reading a `ProcessBuffer` event (if there is, name it in
+`Risks`); the list of contract tests that read the manifest, to be read before
+S3; and whether the binary can print spans (the `D6` revisit condition). A
+`git grep` with no match prints nothing and exits 1; that is the expected
+result for the second and third.
+
+End state: a clean clone with green baseline logs and the five answers
+recorded. Decision gate: if the base gates fail, stop and report; do not
+annotate a red tree. Recovery: delete the clone. Conformance check: `<base>`
+and the Statelet SHA are recorded. Remaining gaps: everything.
 
 ### `EP-M1` Spike commit S1: promote the mode (refactor under green)
 
@@ -740,111 +898,193 @@ Assigned: `REQ-ordinary-rust`, `INV-preservation`. In
 variants `Text` and `Table`, replace the field `in_table: bool` with
 `mode: BufferMode`, and replace each read and write one for one. Do not touch a
 predicate or its order. Update `src/process/buffer/tests.rs` mechanically. The
-three existing `debug!` events keep their field name `in_table` and record a
-boolean derived from the mode, so no event changes shape. No Statelet
-dependency yet.
+three `debug!` events keep the field name `in_table` and record
+`matches!(self.mode, BufferMode::Table)`.
 
-End state: `mdtablefix` gates green; diff confined to the two buffer files.
-Acceptance: the commands in `Concrete steps`, plus
-`git diff --name-only <base>..HEAD` listing exactly those two files. Recovery:
-`git reset --hard <base>` on the unpushed branch.
+Under option (a) of `OD-3` this commit is instead proposed to `mdtablefix` as
+its own ordinary pull request, and work pauses until the owner merges it; the
+spike branch is then recreated from the merged commit, which becomes `<base>`
+for S2 and S3 while the original base stays the "before".
 
-### `EP-M2` Spike commit S2: conventions, tests, publication
+End state: `mdtablefix` gates green; `git diff --name-only <base>..HEAD` lists
+exactly the two buffer files. Recovery: `git reset --hard <base>` on the
+unpushed branch. Conformance check: no predicate line appears in the diff.
+Remaining gaps: no instrumentation yet.
 
-Assigned: `REQ-conventions`, `REQ-bounded-values`, `REQ-not-owned`, `INV-label`
-to `INV-noninterference`. Work test-first.
+### `EP-M2` Spike commit S2: plain `tracing` and the tests
 
-Red: add the capture helper, the `rstest` table, the vocabulary fixture and
-snapshot, the property tests, and the feature file with its bindings. Run the
-focused tests; they must fail because no span exists (for the capture tests,
-"expected 1 span, captured 0"). Record the failing output in `Progress`.
+Assigned: `REQ-conventions` (the `tracing` half), `REQ-bounded-values`,
+`INV-fidelity` to `INV-noninterference`. Work test-first.
 
-Green: add the pinned `statelet` dependency to `Cargo.toml` and commit the
-resulting `Cargo.lock`. Implement `StateName` for `BufferMode` by hand. Add one
-`#[tracing::instrument(level = "trace", skip_all, fields(...))]` attribute to
-each of the three boundaries, declaring `transition.name`,
-`transition.state.before` from `self.mode.state_name()`, `transition.event`,
-and an empty `transition.outcome`, in the braced constant form. Record the
-outcome at one site per boundary (`D4`), using label-only local helpers kept in
-`mdtablefix` (design §12: helpers stay local unless they prove reusable).
-Confirm the vocabulary in `D4` and update this plan if it changed.
+Red: add `tracing-core` as a dev-dependency, then the capture subscriber, the
+table tests, the vocabulary test, the properties, and the snapshot test. Run
+the focused command in `Concrete steps`; the transition tests must fail with
+"expected 1 span, captured 0" or the equivalent, and the existing buffer tests
+must still pass. Record the failing output in `Progress`.
 
-Refactor: only what the lints require. Run the negative controls from
-`Verification plan`, record each failure message, and revert each.
+Green: add an inherent `const fn label(self) -> &'static str` to `BufferMode`.
+Add one attribute to each of `handle_table_line`, `handle_fence_line`, and
+`flush`: `#[tracing::instrument(level = "trace", skip_all, fields(...))]`,
+declaring `transition.name`, `transition.state.before = self.mode.label()`,
+`transition.event`, and `transition.outcome = tracing::field::Empty` as dotted
+literals. Add the thirteen `record` lines of `D4`. Accept the snapshot with
+`INSTA_UPDATE=always`, read it, and delete any `.snap.new` file.
 
-Publish (requires `OD-2`): push the branch over SSH and open the draft pull
-request with the body stating that it is evidence for Statelet roadmap 2.2.1,
-must not be merged, and links to this plan.
+Refactor: only what the lints require. Run the negative controls, record each
+failure message, and revert each.
 
-End state: spike gates green locally; draft pull request open; hosted CI result
-recorded (a hosted failure caused only by supply-chain policy on the Git
-dependency is recorded, not worked around). Recovery: before publication, reset
-the local branch; after publication, add commits, never rewrite. If the spike
-is abandoned, close the pull request with a comment and commit no note.
+End state: gates green; the snapshot committed. Recovery: reset to S1.
+Conformance check: the vocabulary in the code equals `D4`; if implementation
+had to change it, `D4` and the acceptance scenarios are updated in the same
+session. Remaining gaps: no Statelet yet.
 
-### `EP-M3` Statelet: note, documentation, gates
+### `EP-M3` Spike commit S3: Statelet conventions, then publication
+
+Assigned: `REQ-conventions`, `REQ-real-path`, `REQ-not-owned`, `INV-label`.
+This is a refactor under green: no test expectation may change.
+
+Read the manifest-reading contract tests found in `EP-M0`. Add the pinned
+`statelet` dependency and commit the regenerated `Cargo.lock`
+(`env GIT_CONFIG_COUNT=0 cargo update -p statelet` or the first build writes it;
+`git diff Cargo.lock` must show only the `statelet` package and its entry in
+`mdtablefix`'s dependency list). Replace `label` with
+`impl statelet::StateName for BufferMode`, and replace each dotted field name
+with its `statelet::fields` constant in braces. Repoint the `INV-label` cases to
+`state_name`. The snapshot must not change.
+
+Publish (requires `OD-2`). `<cited>` is the head of the branch at this point;
+nothing is committed to the branch afterwards.
+
+```bash
+remote=git@github.com:leynos/mdtablefix.git
+spike=statelet-2-2-1-processbuffer-baseline
+GIT_SSH_COMMAND=/usr/bin/ssh /usr/bin/git push "$remote" "HEAD:refs/heads/$spike"
+GIT_SSH_COMMAND=/usr/bin/ssh /usr/bin/git ls-remote "$remote" "refs/heads/$spike"
+/usr/bin/gh pr create --draft --repo leynos/mdtablefix --base main --head "$spike" \
+  --title 'Spike (do not merge): Statelet conventions-only baseline on ProcessBuffer' \
+  --body-file <file>
+```
+
+Expected: the remote head equals `git rev-parse HEAD`, and a draft pull request
+number is printed. The body says the branch is evidence for Statelet roadmap
+2.2.1, must not be merged, and links this plan. Wait for the first hosted CI
+run, record each job's result in `Progress`, then close the pull request
+unmerged with a comment naming the recorded run. Under option (b) of `OD-3`,
+also open the upstream issue describing the unnamed state, and record its
+number.
+
+End state: S1, S2, and S3 pushed; the pull request closed and unmerged; CI
+results recorded. Recovery: before the push, reset locally. After the push
+nothing is rewritten: a defect found later is recorded in the note as a defect
+of the cited commit, or the spike is abandoned by commenting on the pull
+request and committing no note. Conformance check: the scope check in
+`Concrete steps` passes and `git diff <S2>..<S3>` touches no test expectation.
+Remaining gaps: the note.
+
+### `EP-M4` Statelet: note, ADR, documentation, gates
 
 Assigned: `REQ-note`, `REQ-compare`, `REQ-field-form`.
 
 Red: create `docs/validation-notes/2.2.1-mdtablefix-processbuffer.md` by
-copying the fenced block from the template verbatim, and run the focused
-contract test; it must fail on `TBD`.
+copying the fenced block from the template verbatim. Add "(unmerged spike)" to
+its first-level heading. Stage it, run the focused contract test, and see it
+fail on `TBD`. Do not commit it in that state.
 
-Green: fill the four rows from what the spike shows, citing
-`mdtablefix@<full S2 sha>:src/process/buffer/mod.rs`. The statuses are
-observations, not targets: this plan expects `Enumerated`, `Bounded`, and
-`Full`, but if the code shows otherwise the note says so. For
-`identifier-need`, walk the ADR 0004 search set against `mdtablefix` at the
-cited commit (its tracing subscriber set-up, its `metrics` recorder, any model
-checker, its generated documentation) and record what consumes the label and
-whether any consumer needs equality, stability across releases, ordering, or
-compact encoding. The spike's own tests compare labels as strings; say so
-plainly and let the status follow.
+Green: fill the four rows. The statuses are observations, not targets, and this
+plan predicts none of them. Under option (b) of `OD-3` every cell describes
+`mdtablefix` at `<base>` and cites
+`mdtablefix@<base>:src/process/buffer/mod.rs`; `state-display-name` is
+`Not a named type`. Under option (a) the cells cite `<cited>` and each says
+"unmerged spike" for whatever is not on `main`. For `identifier-need`, walk the
+ADR 0004 search set against `mdtablefix` at the cited commit (its tracing
+subscriber set-up, its `metrics` recorder, any model checker, its generated
+documentation) and record what consumes a state label and whether any consumer
+needs equality, stability across releases, ordering, or compact encoding. The
+spike's own tests compare labels as strings; a test written by the note's
+author is not a consumer, and the cell says so.
 
-Then write the three sections. `Observations`: the base commit, that `main`
-holds a boolean, the boundaries annotated and those excluded with reasons, that
-no fallible boundary exists in `ProcessBuffer`, and anything that surprised.
-`Reviewability comparison`: for the base commit and the S2 commit, the output
-of each command below, then costs and benefits in prose. `Field-name form`: the
-form used, one attribute shown in both forms, and whether the braces hurt.
+Then the five sections, each built from commands whose output is pasted in:
 
-```bash
-git -C <spike> diff --numstat <base>..<S2> -- src/process/buffer/mod.rs
-git -C <spike> grep -c 'TRANSITION_NAME' <S2> -- src/process/buffer/mod.rs
-git -C <spike> grep -c -E 'debug!|trace!' <base> -- src/process/buffer/mod.rs
-git -C <spike> grep -c 'record(' <S2> -- src/process/buffer/mod.rs
-wc -l <spike>/tests/process_buffer_transitions/capture.rs
-```
+- `Observations`: `<base>`, `<S1>`, `<S2>`, `<cited>`; that `main` holds a
+  boolean and that `mdtablefix`'s roadmap does not propose the enum, so S1 is
+  an adoption cost; the boundaries annotated and those excluded with reasons
+  (`new` constructs, `push_out` never touches the mode, `push_verbatim` and
+  `finish` only delegate to `flush`); that `ProcessBuffer` has no fallible
+  boundary; that `flush`'s `verbatim` arm is unreachable through the driver;
+  that `transition.event` repeats `transition.name` wherever the method is
+  already named for its event; the nested same-name field hazard; the first CI
+  run's results.
+- `Comparison`: for each of `<base>..<S1>`, `<S1>..<S2>`, and
+  `<S2>..<cited>`, the `git diff --numstat` of `src/process/buffer/mod.rs` and
+  of the whole tree; annotation lines per boundary; the number of `record`
+  sites; the lines repeated across the three attributes; the number of
+  hand-typed field-name and label literals that must agree between code and
+  tests at S2 and at `<cited>`; the capture subscriber's line count; any
+  `#[expect]` the lints forced.
+- `Diagnostic questions`: for each question below, whether a captured trace
+  alone answers it at `<base>`, at `<S2>`, and at `<cited>`, with the trace
+  line that answers it. (1) Which boundary handled this line? (2) Was the
+  buffer in a table run when the line arrived? (3) Why did this table run
+  close: blank line, new block, indented code, other text, fence, or end of
+  input? (4) Was a table candidate reflowed or rejected? (5) Did a fence marker
+  interrupt a table run? (6) Did a line pass through with no table handling?
+- `Field-name form`: one attribute at S2 and the same attribute at
+  `<cited>`, side by side, and the owner's recorded reading.
+- `Findings against`: an explicit yes or no, with evidence, for each of
+  these. Are the traces at S2 and `<cited>` identical? Does `<cited>` answer
+  any diagnostic question S2 does not? Does `<S2>..<cited>` remove any
+  hand-typed literal, or only move it? Did recording outcomes need more than
+  one line per return path? Do annotation and `record` lines exceed a quarter
+  of the three boundaries' body lines? Did any lint need an expectation? Each
+  "no value" answer is reported as it stands; together they are the
+  "conventions add little" evidence design §13.7 asks task 2.2.3 to weigh.
 
-Documentation in the same pull request: a paragraph in `docs/design.md` §12
-recording `D1`, `D2`, and `D6`; a subsection "Validation spikes in external
-repositories" in `docs/developers-guide.md` under "StateName consumption
-contract" giving the procedure (pin both commits, unmerged branch, draft pull
-request, full SHA, never rewrite after citation, clean Git environment for
-Cargo); the last sentence of "Decide whether to go further" in
-`docs/users-guide.md` changed to link the note; `docs/contents.md` indexing the
-note. Then run the gates. Tick roadmap 2.2.1 by direct edit as the last commit,
-only when everything above is green (`mapsplice replace` is known to fail on
-this roadmap because later tasks require 2.1.3 and 2.2.1).
+Documentation in the same pull request:
 
-Owner action for `REQ-compare`: read
-`https://github.com/leynos/mdtablefix/compare/<base>...<S2>` restricted to
-`src/process/buffer/mod.rs`, and state in the Statelet pull request review
-whether the transition boundaries are easier to find than at the base. Expected
-result: a recorded yes or no; either is acceptable evidence.
+- A new ADR, numbered next after the highest in `docs/adrs/` at the time
+  (check open pull requests for a colliding number first), recording `D1`,
+  `D2`, and `D3` as the rule for validation spikes in repositories this roadmap
+  does not own, and correcting ADR 0002's claim about `mdtablefix`'s roadmap.
+  Follow `docs/documentation-style-guide.md` for the template.
+- `docs/design.md` §12: one paragraph referencing that ADR and `D7`.
+- `docs/validation-notes/README.md`, under "Writing a note": the citation
+  rule (full SHA; unmerged spikes labelled as such; the register describes what
+  has landed).
+- `docs/developers-guide.md`, under "StateName consumption contract": a
+  short pointer to the ADR and the README rule.
+- `docs/contents.md`: index the note and the ADR; update this plan's entry.
+- `docs/roadmap.md`: the measurement bullet on task 2.2.3 (`D7`), and, as
+  the last commit and only when everything else is green, the tick on 2.2.1 by
+  direct edit (`mapsplice replace` is known to fail here because later tasks
+  require this one).
 
-End state: Statelet gates green, note committed, roadmap ticked. Recovery:
-revert the Statelet commits; the spike is untouched by a revert. A committed
-note is never deleted to make a suite pass.
+`docs/users-guide.md` is not changed: no behaviour or public interface changes,
+and its sentence that the real baseline "starts at roadmap task 2.2.1" stays
+true until task 2.2.3 decides.
+
+Owner action for `REQ-compare` and `REQ-field-form`: read
+`https://github.com/leynos/mdtablefix/compare/<base>...<cited>` for
+`src/process/buffer/mod.rs`, then state in the Statelet pull request review (1)
+whether the transition boundaries are easier to find than at the base, and (2)
+whether the braced field names read worse than the dotted ones. Expected
+result: two recorded answers, each yes or no, copied into the note before the
+roadmap tick. Either answer is acceptable evidence.
+
+End state: Statelet gates green, note and ADR committed, roadmap ticked.
+Recovery: revert the Statelet commits; the spike is untouched by a revert. A
+committed note is never deleted to make a suite pass. Conformance check: every
+requirement in `Conformance basis` has its evidence; tolerances measured in
+both repositories. Remaining gaps: none for this task.
 
 ## Concrete steps
 
 Run from the repository named. Capture every gate with `tee` under
 `set -o pipefail`, so the exit status is the gate's and not `tee`'s. In the
-agent environment, delegate full gate runs to the `scrutineer` subagent and run
-each repository's gates sequentially.
+agent environment, delegate full gate runs to the `scrutineer` subagent, and
+run one repository's gates at a time, in the order shown. Expect long waits
+behind shared compiler admission; a queued build is not a failure.
 
-`mdtablefix` spike (`EP-M0` to `EP-M2`):
+`mdtablefix` spike, at the base and after each of S1, S2, and S3:
 
 ```bash
 set -o pipefail
@@ -853,50 +1093,54 @@ env GIT_CONFIG_COUNT=0 make lint 2>&1 | tee /tmp/lint-mdtablefix-statelet-2-2-1.
 env GIT_CONFIG_COUNT=0 make test 2>&1 | tee /tmp/test-mdtablefix-statelet-2-2-1.out
 ```
 
-Expected: each exits 0. Focused runs during red and green:
-
-```bash
-cargo test --all-features --test process_buffer_transitions
-cargo test --all-features --test process_buffer_transition_props
-cargo test --all-features --test process_buffer_transitions_bdd
-cargo test --all-features --lib process::buffer
-```
-
-Expected at red: the three integration targets fail; the library tests pass.
-Expected at green: all pass. Scope check before publication:
-
-```bash
-git diff --name-only <base>..HEAD | grep -E '^(verus/|docs/|src/classify)' ; test $? -eq 1
-```
-
-Expected: no output and exit 0, showing no proof source, guide, or classifier
-kernel changed.
-
-Statelet (`EP-M3`), with `<branch>` the current branch name:
+Expected: each exits 0. The focused run during red and green:
 
 ```bash
 set -o pipefail
-cargo nextest run --all-features --test state_name_consumption_contract 2>&1 \
+env GIT_CONFIG_COUNT=0 cargo test --all-features --lib process::buffer 2>&1 \
+  | tee /tmp/focus-mdtablefix-statelet-2-2-1.out
+```
+
+Expected at red: the tests under `process::buffer::transition_` fail and those
+under `process::buffer::tests` pass. Expected at green: all pass. The focused
+run uses different compiler flags from `make test` and so rebuilds; use it
+sparingly. Scope check before publication:
+
+```bash
+changed=$(git diff --name-only <base>..HEAD) || exit 1
+! grep -E '^(verus/|docs/|src/classify)' <<<"$changed"
+```
+
+Expected: no output and exit 0, showing that no proof source, guide, or
+classifier kernel changed. A failing `git diff` exits non-zero instead of
+passing silently.
+
+Statelet (`EP-M4`), with `<branch>` the current branch name:
+
+```bash
+set -o pipefail
+env GIT_CONFIG_COUNT=0 cargo nextest run --all-features --test state_name_consumption_contract 2>&1 \
   | tee /tmp/note-contract-statelet-<branch>.out
 make fmt 2>&1 | tee /tmp/fmt-statelet-<branch>.out
 make check-fmt 2>&1 | tee /tmp/check-fmt-statelet-<branch>.out
 make markdownlint 2>&1 | tee /tmp/markdownlint-statelet-<branch>.out
 make nixie 2>&1 | tee /tmp/nixie-statelet-<branch>.out
 make lint 2>&1 | tee /tmp/lint-statelet-<branch>.out
-make test 2>&1 | tee /tmp/test-statelet-<branch>.out
+env GIT_CONFIG_COUNT=0 make test 2>&1 | tee /tmp/test-statelet-<branch>.out
 ```
 
 Expected: the focused contract run fails at red with a message naming `TBD` and
-passes at green; every `make` target exits 0. `make markdownlint` is the only
-target that reaches the spelling gate; if it regenerates `typos.toml` for
-reasons unrelated to this work, do not commit that churn here. After
-`make fmt`, check `git diff --stat` for any file this plan does not name,
-`docs/design.md` §11.1 above all.
+passes at green; every `make` target exits 0. Stage new files before running
+`make markdownlint`: it is the only target that reaches the spelling gate, and
+the gate skips untracked files. If it regenerates `typos.toml` for reasons
+unrelated to this work, do not commit that churn here. After `make fmt`, check
+`git diff --stat` for any file this plan does not name, `docs/design.md` §11.1
+above all.
 
 Human-run reachability check, separate from the gates:
 
 ```bash
-gh api repos/leynos/mdtablefix/commits/<S2 sha> --jq .sha
+/usr/bin/gh api repos/leynos/mdtablefix/commits/<cited> --jq .sha
 ```
 
 Expected: the same 40-character SHA. No proof or host-only command applies.
@@ -905,18 +1149,19 @@ Expected: the same 40-character SHA. No proof or host-only command applies.
 
 The task is done when all of the following hold:
 
-- The spike pull request in `leynos/mdtablefix` is open as a draft, unmerged,
-  and its head contains S1 and S2.
-- On S2, `make check-fmt`, `make lint`, and `make test` exit 0, and the
-  focused targets above pass; each negative control was observed to fail and
-  was reverted.
-- `git diff <base>..<S2> -- src/process/buffer/mod.rs` shows every predicate
-  of `handle_table_line` unchanged and in the same order.
-- In Statelet, `committed_state_name_notes_are_usable` failed on the unfilled
-  note and passes on the filled one, and `make check-fmt`, `make lint`,
+- The spike pull request in `leynos/mdtablefix` exists, is closed and
+  unmerged, and its head `<cited>` contains S1, S2, and S3.
+- At each of S1, S2, and `<cited>`, `make check-fmt`, `make lint`, and
+  `make test` exited 0; each negative control was observed to fail and was
+  reverted; the snapshot is identical at S2 and `<cited>`.
+- `git diff <base>..<cited> -- src/process/buffer/mod.rs` shows no predicate
+  of `handle_table_line` changed or moved, and no signature changed.
+- In Statelet, `committed_state_name_notes_are_usable` failed on the
+  unfilled note and passes on the filled one, and `make check-fmt`, `make lint`,
   `make test`, `make markdownlint`, and `make nixie` exit 0.
-- The note cites a 40-character SHA that the GitHub API resolves, and its
-  three prose sections are present.
+- The note cites 40-character SHAs that the GitHub API resolves, its five
+  prose sections are present, every `Findings against` question is answered,
+  and the owner's two readings are recorded.
 - Both sets of tolerances were measured and recorded in
   `Outcomes & retrospective`.
 - Roadmap 2.2.1 is ticked in the final commit, and not before.
@@ -924,20 +1169,29 @@ The task is done when all of the following hold:
 ## Idempotence and recovery
 
 Every command above can be rerun. The spike clone can be deleted and recreated
-from the pushed branch. Remove the clone's `target/` directory once the task is
-complete; build output must never be written under `/tmp`. If a gate fails
-after three attempts, stop and record the state in `Progress`.
+from the pushed branch. Remove the clone's `target/` directory when the task is
+complete; build output is never written under `/tmp`. If a gate fails after
+three attempts, stop and record the state in `Progress`.
+
+## Artefacts and notes
+
+Evidence to keep, by reference in `Progress`: the base gate logs; the red and
+green focused-test outputs; each negative control's failure message; the first
+hosted CI run's job results; the commit SHAs `<base>`, `<S1>`, `<S2>`,
+`<cited>`, and the pinned Statelet SHA; the pull request and issue numbers.
 
 ## Out of scope
 
-- Continuation handling (`src/wrap/continuation.rs` and its helpers): roadmap
-  2.2.2.
-- Choosing a Phase 2 exit, or comparing against a plain
-  `#[tracing::instrument]` arm without Statelet: roadmap 2.2.3.
-- Build-time and artefact-size measurement (`D6`).
+- Continuation handling (`src/wrap/continuation.rs` and its helpers):
+  roadmap 2.2.2.
+- Choosing a Phase 2 exit: roadmap 2.2.3. This task builds the plain
+  `tracing` arm for that comparison and reports measures; it draws no verdict.
+- Build-time and artefact-size measurement (`D7`).
 - Any macro, derive, outcome type, recorder, or helper added to Statelet.
-- Merging, releasing, or documenting anything in `mdtablefix`; ticking
-  `mdtablefix` roadmap tasks.
+- Releasing or documenting anything in `mdtablefix`; ticking `mdtablefix`
+  roadmap tasks; merging anything there except S1 under option (a) of `OD-3`,
+  which is the owner's act.
+- Amending ADR 0004 (option (c) of `OD-3`).
 - Repairing the stale items listed in `Context and orientation`.
 - Promoting Statelet's test capture subscriber to a shared utility (roadmap
   6.3.1, RFC 0004).
@@ -945,44 +1199,78 @@ after three attempts, stop and record the state in `Progress`.
 ## Required reading and skills
 
 Documents: `docs/design.md`, `docs/users-guide.md`, `docs/developers-guide.md`,
-`docs/rstest-bdd-users-guide.md`, `docs/rust-testing-with-rstest-fixtures.md`,
+`docs/documentation-style-guide.md`, `docs/rstest-bdd-users-guide.md`,
+`docs/rust-testing-with-rstest-fixtures.md`,
 `docs/reliable-testing-in-rust-via-dependency-injection.md`,
 `docs/rust-doctest-dry-guide.md`,
-`docs/complexity-antipatterns-and-refactoring-strategies.md`, and in
-`mdtablefix`: `AGENTS.md`, `docs/developers-guide.md` §1,
-`docs/adrs/0004-state-machine-abstractions.md`.
+`docs/complexity-antipatterns-and-refactoring-strategies.md`; and in
+`mdtablefix`: `AGENTS.md`, `docs/developers-guide.md` §1 and its tracing-test
+sections, `docs/adrs/0004-state-machine-abstractions.md`.
 
 Skills: `execplans`, `rust-router`, then `rust-state-machines` and
-`rust-unit-testing`; `proptest` for the properties; `nextest`; `codegraph-mcp`
-for navigation; `commit-message`; `pr-creation`; `en-gb-oxendict`. `kani` and
-`verus` were loaded during planning and declined for the reasons in
-`Verification plan`; reload them only if the revisit condition is met. During
-planning, `leta` was not used: the request restricted code exploration to
-`codegraph-mcp`.
+`rust-unit-testing`; `proptest` for the properties; `codegraph-mcp` for
+navigation in Statelet; `arch-decision-records` is not used, because this
+repository's ADR template is the style guide's; `commit-message`; `pr-creation`;
+`en-gb-oxendict`. `kani` and `verus` were loaded during planning and declined
+for the reasons in `Verification plan`. `firecrawl-mcp` was used during
+planning to confirm `AXIOM-1` and `AXIOM-4` against the `tracing` and Cargo
+documentation. Planning restricted code exploration to `codegraph-mcp` as
+requested; `mdtablefix`'s sources were read from GitHub at the pinned commit,
+because that repository is not in the code graph.
 
 ## Interfaces and dependencies
 
-Statelet: no interface changes. `mdtablefix` spike: no public interface
-changes. Private additions in `src/process/buffer/mod.rs`:
+Statelet: no interface changes. `mdtablefix` spike: no public interface changes
+and no signature changes. Private additions in `src/process/buffer/mod.rs`, in
+the form they take at S3:
 
 ```rust
 /// Whether the pending buffer is ordinary text or a table candidate.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy)]
 enum BufferMode {
     Text,
     Table,
 }
 
 impl statelet::StateName for BufferMode {
-    fn state_name(&self) -> &'static str { /* "Text" or "Table" */ }
+    fn state_name(&self) -> &'static str {
+        match self {
+            Self::Text => "Text",
+            Self::Table => "Table",
+        }
+    }
 }
 ```
 
-The derive list is illustrative; derive only what the code uses. One new
-dependency, `statelet`, pinned by `rev`. No compatibility layer is needed:
-`ProcessBuffer` is private to `mdtablefix::process` and its one caller is
-unchanged.
+The derive list is illustrative; derive only what the code uses. No
+compatibility layer is needed: `ProcessBuffer` is private to
+`mdtablefix::process` and its one caller is unchanged.
 
 ## Revision note
 
-2026-12-11: initial draft. No earlier revision exists.
+2026-12-11, revision 2 (design review applied before owner review). Three
+expert reviewers examined the first draft for tracing and verification
+soundness, evidence integrity, and executability. What changed and why:
+
+- The register no longer claims `Enumerated` against a spike-only enum by
+  default; `OD-3` now offers three options and recommends the blocked note,
+  because ADR 0004 reads notes against what has landed.
+- The spike became three commits with a plain-`tracing` step, because a
+  single before/after diff credited Statelet with `tracing`'s work.
+- Outcome recording moved from "one site per boundary" to one `record` per
+  return path with a vocabulary fixed by site, because the single-site form
+  needed a forbidden wrapper and could not serve `flush`.
+- `INV-chain` was restated over top-level spans and `INV-nesting` added,
+  because `flush` nests inside the other boundaries.
+- Tests moved inside the crate and the `rstest-bdd` feature was replaced by
+  mapped acceptance scenarios; `tracing-core` was authorized as a
+  dev-dependency; budgets were re-estimated from a real capture subscriber.
+- The reviewability measures were replaced by per-step diffs, fixed
+  diagnostic questions, and a mandatory `Findings against` section.
+- The spike-location decision is now recorded as an ADR in `EP-M4`, and the
+  users' guide is left unchanged.
+- Commands were corrected: environment prefixes, a scope check that cannot
+  pass on a failed `git diff`, host preflight, and publication steps.
+
+Effect on remaining work: none has started; the owner decisions changed from
+the first draft and must be answered against this revision.
