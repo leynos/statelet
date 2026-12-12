@@ -412,7 +412,9 @@ another.
   - [x] (2026-12-12T04:14Z) Hygiene commit S4 `d921e8c` adds the assertion
     messages and replaces the `Copy`-type `drop`; the three comparison commits
     are unchanged and the focused suite still passes 47 tests. S4 is the cited
-    tip, and its three gates are running.
+    tip, and its three gates are green (`GATE_EXIT=0`); logs
+    `/tmp/s4-*-mdtablefix-statelet-2-2-1.out`. A fresh milestone review over
+    `base..S4` is running.
 - [ ] `EP-M4` Statelet: validation note, ADR, documentation, roadmap tick.
 
 ## Surprises & discoveries
