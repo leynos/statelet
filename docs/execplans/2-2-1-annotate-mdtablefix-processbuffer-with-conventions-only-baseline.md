@@ -5,11 +5,14 @@ This ExecPlan (execution plan) is a living document. The sections `Constraints`,
 `Outcomes & retrospective`, `Conformance basis`, and `Verification plan` must
 be kept up to date as work proceeds.
 
-Status: APPROVED (2026-12-11). The owner approved the plan and answered `OD-1`
-to `OD-4` with their recommended options: the three-commit spike (`OD-1`); all
-three outward actions in `leynos/mdtablefix` (`OD-2`); the blocked note
-describing the base commit (`OD-3` option (b)); and deferral of build-time and
-artefact-size measurement to roadmap task 2.2.3 (`OD-4`).
+Status: IMPLEMENTED (2026-12-12); the spike is closed unmerged. The owner's
+readability readings remain `PENDING`, and the owner directed the merge with
+the roadmap tick deferred (`D12`). The plan was APPROVED on 2026-12-11: the
+owner approved it and answered `OD-1` to `OD-4` with their recommended options:
+the three-commit spike (`OD-1`); all three outward actions in
+`leynos/mdtablefix` (`OD-2`); the blocked note describing the base commit
+(`OD-3` option (b)); and deferral of build-time and artefact-size measurement
+to roadmap task 2.2.3 (`OD-4`).
 
 Branch: `2-2-1-annotate-mdtablefix-processbuffer-with-conventions-only-baseline`
 
@@ -317,7 +320,7 @@ another.
   base commit and blocks on `state-display-name: Not a named type` (`OD-3`
   option (b)); defer build-time and artefact-size measurement to task 2.2.3
   (`OD-4`). Plan marked `APPROVED` against the current revision.
-- [ ] `EP-M0` Preflight: host tools, spike clone, pinned base, baseline gates.
+- [x] `EP-M0` Preflight: host tools, spike clone, pinned base, baseline gates.
   - [x] (2026-12-11) Host tools present (`whitaker`, `yamllint`, `actionlint`,
     `rg`, `uv`, `mold`, `cargo`); 322 GB free on the filesystem holding
     `$HOME` and `/tmp`; SSH authenticates as `leynos`.
@@ -344,7 +347,7 @@ another.
     was still running; the orphaned lint process finished successfully and was
     not duplicated. The base build spent most of its time queued; the eleven
     trybuild fixtures alone took about twenty minutes.
-- [ ] `EP-M1` Spike commit S1: `BufferMode` promotion, behaviour preserved.
+- [x] `EP-M1` Spike commit S1: `BufferMode` promotion, behaviour preserved.
   - [x] (2026-12-12T01:10Z) S1 committed as `a16f04b`; only
     `src/process/buffer/mod.rs` and `src/process/buffer/tests.rs` changed,
     and `cargo check --lib` passed.
@@ -352,7 +355,7 @@ another.
     and `make test` each exited 0; logs `/tmp/s1-*-mdtablefix-statelet-2-2-1.out`.
     The test gate took about 32 minutes, most of it the rebuilt trybuild
     fixtures.
-- [ ] `EP-M2` Spike commit S2: plain `tracing` instrumentation and tests.
+- [x] `EP-M2` Spike commit S2: plain `tracing` instrumentation and tests.
   - [x] (2026-12-12T02:14Z) Red observed: with the tests and `label` present
     but no instrumentation, 30 buffer tests pass and 17 transition tests fail,
     each with "captured no boundary span"; log
@@ -386,7 +389,7 @@ another.
   - [x] (2026-12-12T03:17Z) S2 gates green: `make check-fmt`, `make lint`, and
     `make test` each exited 0; logs `/tmp/s2b-*-mdtablefix-statelet-2-2-1.out`.
     The test gate ran 72 suites with 3,273 passing and 0 failing.
-- [ ] `EP-M3` Spike commit S3: Statelet conventions; branch published.
+- [x] `EP-M3` Spike commit S3: Statelet conventions; branch published.
   - [x] (2026-12-12T03:27Z) S3 applied: the handwritten `StateName`
     implementation, the braced `statelet::fields` constants in the three
     attributes and thirteen records, and the pinned Git dependency. The
@@ -661,9 +664,10 @@ requires for a state that has not landed.
 
 Measured churn, net `git diff --numstat` from each base to its tip:
 
-- Statelet: 7 non-ExecPlan files and the documentation lines recorded by the
-  final `git diff --numstat`; code and configuration unchanged. The limits are
-  9 files and 480 documentation lines.
+- Statelet: 8 non-ExecPlan files (limit 9); 638 changed documentation lines
+  against a 480-line budget; code and configuration unchanged. The 158-line
+  excess is ADR 0010 (192 lines), added by the owner's 2026-12-12 decision and
+  not in the original estimate; the original-scope documentation is 446 lines.
 - `mdtablefix`: 8 files (limit 12); 1,056 changed code lines against a 1,000
   budget; 80 configuration lines against 70; documentation unchanged (limit
   zero); `src/process/buffer/mod.rs` +90/-13 (103 lines) against 140. The code
