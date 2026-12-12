@@ -378,10 +378,11 @@ another.
     interest cache with `tracing-test` tests, so a concurrent cache rebuild
     could hide a span. Fixed by installing `tracing-test`'s global subscriber
     once in the capture helper; five consecutive focused runs then passed.
-  - [x] (2026-12-12T02:36Z) S2 committed as `d8459e5`. The commit is 1,011
-    changed code lines, above the 1,000-line spike code budget; the overrun is
-    recorded in the note's `Comparison` as evidence of the baseline's
-    boilerplate, not concealed. The S2 gates are running.
+  - [x] (2026-12-12T02:36Z) S2 committed as `596a0dc`, amended after Clippy
+    found `match_same_arms` and a redundant closure in the property helper.
+    The commit is 1,009 changed code lines, above the 1,000-line spike code
+    budget; the overrun is recorded in the note's `Comparison` as evidence of
+    the baseline's boilerplate, not concealed. The S2 gates are running.
 - [ ] `EP-M3` Spike commit S3: Statelet conventions; branch published.
 - [ ] `EP-M4` Statelet: validation note, ADR, documentation, roadmap tick.
 
