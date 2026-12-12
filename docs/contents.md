@@ -24,6 +24,10 @@ set.
 - [Validation notes directory](validation-notes/README.md) is the directory
   those filled forms are committed to, and explains how a note is named and
   marked.
+- [2.2.1 `ProcessBuffer` validation
+  note](validation-notes/2.2.1-mdtablefix-processbuffer.md) records the
+  conventions-only observation on `mdtablefix`, blocks on the unnamed upstream
+  state, and reports the unmerged spike in its prose sections.
 
 ## Execution plans
 
@@ -55,6 +59,10 @@ set.
   - [Document the conventions-only usage pattern](execplans/2-1-3-document-the-conventions-only-usage-pattern.md)
     records the approved and delivered user-guide walkthrough for task 2.1.3,
     including its local verification.
+
+  - [Annotate `mdtablefix` `ProcessBuffer` with the conventions-only baseline](execplans/2-2-1-annotate-mdtablefix-processbuffer-with-conventions-only-baseline.md)
+    records the approved task 2.2.1: the unmerged spike, the blocked
+    validation note, and the comparison evidence.
 
 ## Product and design
 
@@ -101,6 +109,16 @@ set.
 - [ADR 0008: Publish the transition tracing field contract](adrs/adr-0008-publish-the-transition-tracing-field-contract.md)
   publishes the five `transition.*` tracing field names as semver-relevant
   operational API, with their location, presence, value, and extension rules.
+- [ADR 0009: Record validation evidence from an unmerged spike in a
+  repository Statelet does not
+  own](adrs/adr-0009-record-the-unmerged-spike-rule-for-validation-evidence.md)
+  fixes the three-commit spike shape, the blocked register, and the citation
+  rules for evidence collected outside this repository.
+- [ADR 0010: Authorize a narrow transition attribute
+  prototype](adrs/adr-0010-authorize-a-narrow-transition-attribute-prototype.md)
+  authorizes an optional `#[statelet::transition]` prototype from the 2.2.1
+  evidence without approving publication, the spike's merge, or any release
+  gate.
 
 ## Observation integration proposals
 

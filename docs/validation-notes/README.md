@@ -23,6 +23,11 @@ comment, so a note written for one decision is not read as evidence for another.
 3. Cite where each observation was made, as `<repo>@<sha>:<path>`. A status
    with no citation is an assertion, not an observation.
 4. Commit the note with the work that produced it, in the same pull request.
+5. A note drawn from a spike in a repository this roadmap does not own follows
+   [ADR 0009](../adrs/adr-0009-record-the-unmerged-spike-rule-for-validation-evidence.md):
+   cite full 40-character SHAs, say "unmerged spike" in the heading and in
+   every cell citing a spike-only commit, and let the register describe what
+   has landed.
 
 Never edit the template to record an observation. The template is the blank
 form; editing it changes the schema for every future note and breaks the

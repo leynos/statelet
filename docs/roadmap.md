@@ -168,6 +168,9 @@ ships conventions only, or proceeds to a macro spike. See design.md §§11.1,
   - Success: the note chooses one of the three exits from 1.1.2 and cites the
     evidence. If the conventions baseline is weak, the roadmap stops with
     "ship nothing".
+  - Measure and record the build time and artefact size of the plain-`tracing`
+    and conventions baselines, as design §12 Phase 1 requires; task 2.2.1
+    deferred both here (`D7` in its ExecPlan).
   - See terms-of-reference.md §7 and design.md §§11.1, 13.6-13.7.
 
 ## 3. Vertical slice 2: A second non-toy validation domain
@@ -251,6 +254,14 @@ wrapper rather than a framework.
 This phase is conditional. It starts only when Phase 3 chooses "ship macro". If
 the runtime/conventions crate is the honest product, this phase remains
 deferred.
+
+A maintainer decision
+([ADR 0010](adrs/adr-0010-authorize-a-narrow-transition-attribute-prototype.md),
+2026-12-12) authorizes a narrow, optional `#[statelet::transition]` prototype
+from the Phase 2 `mdtablefix` evidence before that condition is met. The
+prototype ticks no task in this phase, does not change 4.1.1's prerequisite,
+does not approve publishing or merging the Phase 2 spike, and does not satisfy
+the publication gate in 4.3.1.
 
 ### 4.1. Introduce the proc-macro crate without changing the model
 
