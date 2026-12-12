@@ -1063,7 +1063,14 @@ Feature: ProcessBuffer transition boundaries are observable
 ```
 
 They map, in order, to the table rows for the first three, the fixture snapshot
-test for the fourth, and the `INV-noninterference` property for the fifth.
+test for the fourth, and the `INV-noninterference` property for the fifth. The
+committed `INV-noninterference` property runs its `bare` case with the capture
+helper's process-global subscriber installed. The no-subscriber scenario is
+reproduced by applying the control patch recorded in the
+[validation note](../validation-notes/2.2.1-mdtablefix-processbuffer.md) to the
+spike clone and running
+`cargo test --lib transition_props::observation_does_not_change_the_output`;
+the control passed and the patch is not committed to the spike (ADR 0009).
 
 ## Plan of work
 

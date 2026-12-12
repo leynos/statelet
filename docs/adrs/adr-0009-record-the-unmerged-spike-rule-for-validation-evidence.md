@@ -2,9 +2,9 @@
 
 ## Status
 
-Accepted. Validation evidence for a repository this roadmap does not own is
-collected on an unmerged spike branch, and the note's register describes what
-has landed rather than what the spike added.
+Accepted, 2026-12-11. Validation evidence for a repository this roadmap does
+not own is collected on an unmerged spike branch, and the note's register
+describes what has landed rather than what the spike added.
 
 ## Date
 
@@ -231,5 +231,19 @@ on the S4 test-hygiene commit, so "final" is ambiguous. The rule is clarified:
 the dependency is introduced on the third comparison commit (S3), and a later
 hygiene commit may retain it provided it changes no comparison commit and no
 test expectation. No commit before S3 depends on Statelet. The evidence is the
-published chain `a16f04b`, `596a0dc`, `134e9ad`, and `d921e8c`; this addendum
-preserves the accepted text rather than rewriting it.
+published chain `a16f04b7ed6f547ac3ce1f8072e26a45230ebbb7`,
+`596a0dc329a62eae8f0ce85764ad24632a51089e`,
+`134e9ad77bc62feeccf73fff95151a15ff265b15`, and
+`d921e8c82b776023c12ea5f4ee94f06af61cd9c4`; this addendum preserves the
+accepted text rather than rewriting it.
+
+### 2026-12-12: the base-only register rule is scoped to StateName notes
+
+The decision outcome says "the note's register describes the base revision that
+has landed". That rule governs the `StateName` register defined by ADR 0004. A
+note whose own contract defines a different register, such as the real and
+synthetic macro-cost notes for roadmap tasks 4.2.1 and 4.2.2, fills that
+register with the values its template requires, including the macro revision
+and measured spike results. Spike-only observations that a register does not
+require still go after it. This addendum preserves the accepted text rather
+than rewriting it.
