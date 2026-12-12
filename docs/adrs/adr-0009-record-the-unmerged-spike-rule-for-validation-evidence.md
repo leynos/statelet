@@ -220,3 +220,16 @@ designed, not a failure to be engineered around.
 - Design §§11.2, 12, 13.6, and 13.7.
 - `mdtablefix@15463fbb283d633a98cde820497da8bb6fef7adb`,
   `src/process/buffer/mod.rs`.
+
+## Addendum
+
+### 2026-12-12: the dependency rule names its introduction commit
+
+The technical requirement above says the Statelet dependency "exists only on
+the final spike commit". The published chain introduces it on S3 and retains it
+on the S4 test-hygiene commit, so "final" is ambiguous. The rule is clarified:
+the dependency is introduced on the third comparison commit (S3), and a later
+hygiene commit may retain it provided it changes no comparison commit and no
+test expectation. No commit before S3 depends on Statelet. The evidence is the
+published chain `a16f04b`, `596a0dc`, `134e9ad`, and `d921e8c`; this addendum
+preserves the accepted text rather than rewriting it.

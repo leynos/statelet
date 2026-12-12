@@ -456,8 +456,18 @@ another.
     ticks no roadmap task, does not approve publishing or merging the spike,
     does not satisfy a release gate, and does not supply the pending
     readability readings. The prototype is authorized but not started here.
-  - [ ] The owner's two readings are still pending; the roadmap tick and the
-    ExecPlan completeness assessment are held until they are recorded.
+  - [x] (2026-12-12T11:15Z) The ExecPlan completeness assessment (comment
+    7650404348) returned not clear with three findings: the no-subscriber
+    property relied on the global capture subscriber; the note omitted the
+    S2..S4 comparison and trace/end-of-input evidence; and ADR 0009's
+    dependency rule said "final spike commit" while S3 introduces the
+    dependency and S4 retains it. Repairs: a local `Dispatch::none()` control
+    passed and was reverted (spike unchanged at `d921e8c`); the note gained the
+    S2..S4 row and snapshot trace lines; ADR 0009 gained a dated addendum.
+    Reassessment requested.
+  - [ ] The owner's two readings are still pending; the roadmap tick is held
+    until they are recorded. The owner directed the merge with the tick
+    deferred (`D12`).
 
 ## Surprises & discoveries
 
