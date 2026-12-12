@@ -1,9 +1,9 @@
-# Architectural decision record (ADR) 0010: Authorise a narrow transition attribute prototype
+# Architectural decision record (ADR) 0010: Authorize a narrow transition attribute prototype
 
 ## Status
 
-Accepted. On 2026-12-12 the repository owner (Payton) authorised a narrow,
-optional `#[statelet::transition]` proc-macro prototype. The authorisation
+Accepted. On 2026-12-12 the repository owner (Payton) authorized a narrow,
+optional `#[statelet::transition]` proc-macro prototype. The authorization
 covers a prototype only. It is not approval to publish or merge the
 `mdtablefix` spike, it does not supply the pending owner readability readings,
 and it does not satisfy any release gate.
@@ -85,7 +85,7 @@ This preserves the gate exactly as written, but delays testing the claim that
 the 2.2.1 evidence now makes concrete, and the repetition remains unaddressed
 while the later validations run.
 
-### Option B: authorise a narrow, optional prototype now
+### Option B: authorize a narrow, optional prototype now
 
 The prototype tests whether repetitive capture and recording can be removed
 without hiding control flow. It is an experiment, not adoption.
@@ -111,13 +111,13 @@ unmerged.
 
 ## Decision outcome / proposed direction
 
-Option B. The owner authorises a narrow, optional prototype of
+Option B. The owner authorizes a narrow, optional prototype of
 `#[statelet::transition]`. The prototype must show, in one paragraph, what it
 adds over the conventions baseline (design §11.2). It ticks no roadmap task:
 tasks 4.1.1 to 4.3.2 keep their prerequisites, and the publication decision
 remains at 4.3.1.
 
-The authorisation does not approve publishing or merging the `mdtablefix`
+The authorization does not approve publishing or merging the `mdtablefix`
 spike. That spike remains unmerged under ADR 0009, and whether any part of it
 is proposed upstream remains the `mdtablefix` owner's decision.
 

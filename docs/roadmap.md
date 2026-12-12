@@ -256,8 +256,8 @@ the runtime/conventions crate is the honest product, this phase remains
 deferred.
 
 A maintainer decision
-([ADR 0010](adrs/adr-0010-authorise-a-narrow-transition-attribute-prototype.md),
-2026-12-12) authorises a narrow, optional `#[statelet::transition]` prototype
+([ADR 0010](adrs/adr-0010-authorize-a-narrow-transition-attribute-prototype.md),
+2026-12-12) authorizes a narrow, optional `#[statelet::transition]` prototype
 from the Phase 2 `mdtablefix` evidence before that condition is met. The
 prototype ticks no task in this phase, does not change 4.1.1's prerequisite,
 does not approve publishing or merging the Phase 2 spike, and does not satisfy

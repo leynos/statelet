@@ -114,9 +114,9 @@ set.
   own](adrs/adr-0009-record-the-unmerged-spike-rule-for-validation-evidence.md)
   fixes the three-commit spike shape, the blocked register, and the citation
   rules for evidence collected outside this repository.
-- [ADR 0010: Authorise a narrow transition attribute
-  prototype](adrs/adr-0010-authorise-a-narrow-transition-attribute-prototype.md)
-  authorises an optional `#[statelet::transition]` prototype from the 2.2.1
+- [ADR 0010: Authorize a narrow transition attribute
+  prototype](adrs/adr-0010-authorize-a-narrow-transition-attribute-prototype.md)
+  authorizes an optional `#[statelet::transition]` prototype from the 2.2.1
   evidence without approving publication, the spike's merge, or any release
   gate.
 
