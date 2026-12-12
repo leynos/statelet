@@ -433,8 +433,20 @@ another.
     `make check-fmt`, `make lint`, `make test`, `make markdownlint`, and
     `make nixie` each ended `GATE_EXIT=0`; logs
     `/tmp/final-*-statelet-2-2-1.out`.
-  - [ ] The owner's two readings are still pending; the roadmap tick is held
-    until they are recorded.
+  - [x] (2026-12-12T08:20Z) Prerequisite PR #232 (`serde_json` 1.0.157) merged
+    to `main` as `1b0f596fbba26f03a15b158c1244de5772cb40fb`. The branch was
+    rebased with `git rebase --onto origin/main efb132d`; the replayed tree is
+    identical to the pre-rebase head `f67e32f` (empty `git diff`). Rebased head
+    `7b7b4562bd54f59c3d051beaff8c5d3e99cd6920` was force-pushed with lease, the
+    tracking ref refreshed, and PR #229 retargeted to `main`. Hosted CI is
+    green on that head: `build-test` run 48949347639 (6m24s), `act-validation`
+    run 48949347637 (2m16s), CodeScene, and Gecko. All five local gates exited
+    0 on `7b7b456`: `make check-fmt`, `make lint`, `make test` (440 nextest,
+    3 doctests, workflow contracts, topology command, and 18 feature-matrix
+    cases), `make markdownlint`, and `make nixie`; logs
+    `/tmp/final2-*-statelet-2-2-1.out`.
+  - [ ] The owner's two readings are still pending; the roadmap tick and the
+    ExecPlan completeness assessment are held until they are recorded.
 
 ## Surprises & discoveries
 

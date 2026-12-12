@@ -61,8 +61,8 @@ set.
     including its local verification.
 
   - [Annotate `mdtablefix` `ProcessBuffer` with the conventions-only baseline](execplans/2-2-1-annotate-mdtablefix-processbuffer-with-conventions-only-baseline.md)
-    records the approved and delivered task 2.2.1: the unmerged spike, the
-    blocked validation note, and the comparison evidence.
+    records the approved task 2.2.1: the unmerged spike, the blocked
+    validation note, and the comparison evidence.
 
 ## Product and design
 
