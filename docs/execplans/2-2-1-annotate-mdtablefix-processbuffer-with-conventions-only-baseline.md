@@ -429,8 +429,12 @@ another.
     note passes 110/110 contract tests. Logs
     `/tmp/note-contract-red-statelet-2-2-1.out` and
     `/tmp/note-contract-green-statelet-2-2-1.out`.
-  - [ ] The owner's two readings, the roadmap tick, and the full Statelet
-    gates remain.
+  - [x] (2026-12-12T06:40Z) Full Statelet gates green at `748ecfc`:
+    `make check-fmt`, `make lint`, `make test`, `make markdownlint`, and
+    `make nixie` each ended `GATE_EXIT=0`; logs
+    `/tmp/final-*-statelet-2-2-1.out`.
+  - [ ] The owner's two readings are still pending; the roadmap tick is held
+    until they are recorded.
 
 ## Surprises & discoveries
 
@@ -643,6 +647,10 @@ Measured churn, net `git diff --numstat` from each base to its tip:
   literals but leaves the labels and the tests' four field-name literals; one
   `record` line per return path; annotation and `record` lines are 33.6 per
   cent of the boundary body lines; no lint expectation was needed.
+
+The owner's two readings — reviewability and the field-name form — were not
+supplied in this session, so the note records them as pending and the roadmap
+tick is held. Every other acceptance criterion is evidenced above.
 
 ## Context and orientation
 
