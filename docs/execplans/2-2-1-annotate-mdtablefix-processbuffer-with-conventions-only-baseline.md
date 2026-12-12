@@ -402,12 +402,13 @@ another.
   - [x] (2026-12-12T03:58Z) S3 `make test` exited 0; log
     `/tmp/s3-test-mdtablefix-statelet-2-2-1.out`.
   - [x] (2026-12-12T04:09Z) Milestone CodeRabbit CLI review completed on
-    `base..S3` with three findings. Two are valid test-hygiene defects: eleven
-    changed assertions in `tests.rs` lack the required diagnostics, and
-    `drop` is called on the `Copy` boolean returned by `handle_fence_line`.
-    The third, that the Git-only `statelet` dependency blocks crates.io
-    publication, is the intended unmerged-spike design (`D1`, `OD-3(b)`, ADR
-    0009) and is declined with that ground.
+    `base..S3` with three findings. The eleven changed assertions in `tests.rs`
+    genuinely lack the required diagnostics. The `drop` call on the `Copy`
+    boolean returned by `handle_fence_line` did not reproduce the claimed
+    warning in the bare tail arm on the pinned nightly, but the trivial
+    `let _ =` form was adopted anyway. The third, that the Git-only `statelet`
+    dependency blocks crates.io publication, is the intended unmerged-spike
+    design (`D1`, `OD-3(b)`, ADR 0009) and is declined with that ground.
   - [x] (2026-12-12T04:14Z) Hygiene commit S4 `d921e8c` adds the assertion
     messages and replaces the `Copy`-type `drop`; the three comparison commits
     are unchanged and the focused suite still passes 47 tests. S4 is the cited
