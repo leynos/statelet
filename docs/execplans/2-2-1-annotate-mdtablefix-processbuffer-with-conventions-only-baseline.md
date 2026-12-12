@@ -347,7 +347,11 @@ another.
 - [ ] `EP-M1` Spike commit S1: `BufferMode` promotion, behaviour preserved.
   - [x] (2026-12-12T01:10Z) S1 committed as `a16f04b`; only
     `src/process/buffer/mod.rs` and `src/process/buffer/tests.rs` changed,
-    and `cargo check --lib` passed. The S1 gates are running.
+    and `cargo check --lib` passed.
+  - [x] (2026-12-12T02:03Z) S1 gates green: `make check-fmt`, `make lint`,
+    and `make test` each exited 0; logs `/tmp/s1-*-mdtablefix-statelet-2-2-1.out`.
+    The test gate took about 32 minutes, most of it the rebuilt trybuild
+    fixtures.
 - [ ] `EP-M2` Spike commit S2: plain `tracing` instrumentation and tests.
 - [ ] `EP-M3` Spike commit S3: Statelet conventions; branch published.
 - [ ] `EP-M4` Statelet: validation note, ADR, documentation, roadmap tick.
