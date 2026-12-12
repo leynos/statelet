@@ -115,7 +115,7 @@ rstest-bdd = "0.6.0"
 rstest-bdd-macros = "0.6.0"
 # Cargo metadata is JSON, and the topology policy reads it as a document rather
 # than trusting a schema version it cannot inspect.
-serde_json = "1.0.154"
+serde_json = "1.0.157"
 # Private acquisition and policy errors are semantic enums at the test-only
 # boundary; `thiserror` derives their `Display` and `Error` implementations.
 thiserror = "2.0.21"
