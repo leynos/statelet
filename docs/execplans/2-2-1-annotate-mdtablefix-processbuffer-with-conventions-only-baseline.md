@@ -382,8 +382,22 @@ another.
     found `match_same_arms` and a redundant closure in the property helper.
     The commit is 1,009 changed code lines, above the 1,000-line spike code
     budget; the overrun is recorded in the note's `Comparison` as evidence of
-    the baseline's boilerplate, not concealed. The S2 gates are running.
+    the baseline's boilerplate, not concealed.
+  - [x] (2026-12-12T03:17Z) S2 gates green: `make check-fmt`, `make lint`, and
+    `make test` each exited 0; logs `/tmp/s2b-*-mdtablefix-statelet-2-2-1.out`.
+    The test gate ran 72 suites with 3,273 passing and 0 failing.
 - [ ] `EP-M3` Spike commit S3: Statelet conventions; branch published.
+  - [x] (2026-12-12T03:27Z) S3 applied: the handwritten `StateName`
+    implementation, the braced `statelet::fields` constants in the three
+    attributes and thirteen records, and the pinned Git dependency. The
+    focused suite passes 47 tests and the snapshot is byte-identical; log
+    `/tmp/green-s3-mdtablefix-statelet-2-2-1.out`. Focused Clippy passed.
+  - [x] (2026-12-12T03:36Z) S3 committed as `134e9ad`. Measured churn:
+    `src/process/buffer/mod.rs` +28/-28 (56), whole tree +41/-31 (72), four
+    files. Totals against the plan's budgets: 1,021 changed code lines against
+    1,000, and 80 configuration lines against 70, both recorded in the note's
+    `Comparison`. The S3 gates and the milestone CodeRabbit CLI review are
+    running.
 - [ ] `EP-M4` Statelet: validation note, ADR, documentation, roadmap tick.
 
 ## Surprises & discoveries
