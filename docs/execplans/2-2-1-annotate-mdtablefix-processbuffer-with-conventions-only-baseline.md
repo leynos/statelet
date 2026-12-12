@@ -396,8 +396,12 @@ another.
     `src/process/buffer/mod.rs` +28/-28 (56), whole tree +41/-31 (72), four
     files. Totals against the plan's budgets: 1,021 changed code lines against
     1,000, and 80 configuration lines against 70, both recorded in the note's
-    `Comparison`. The S3 gates and the milestone CodeRabbit CLI review are
-    running.
+    `Comparison`.
+  - [x] (2026-12-12T03:39Z) S3 `make check-fmt` and `make lint` exited 0;
+    logs `/tmp/s3-check-fmt-...out` and `/tmp/s3-lint-...out`.
+  - [x] (2026-12-12T03:58Z) S3 `make test` exited 0; log
+    `/tmp/s3-test-mdtablefix-statelet-2-2-1.out`. The milestone CodeRabbit CLI
+    review is running before publication.
 - [ ] `EP-M4` Statelet: validation note, ADR, documentation, roadmap tick.
 
 ## Surprises & discoveries
