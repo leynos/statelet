@@ -637,6 +637,15 @@ another.
   isolates Statelet's delta, so a hygiene commit on top preserves it while
   answering the review. The cited tip is S4, and its gates are run separately.
   Date/Author: 2026-12-12, implementation agent after the milestone review.
+- D12. Decision (owner-directed, 2026-12-12): merge the pull request with the
+  owner's two readability readings still pending, and defer the roadmap 2.2.1
+  tick to a follow-up commit once the readings are supplied. Rationale: the
+  owner requested the readings, then directed the pull request to be merged
+  without supplying them while recording the narrow attribute prototype
+  authorization in ADR 0010. The note keeps `Owner's reading: PENDING`. This
+  record is a deviation from the original end state; it is not a claim that the
+  readings were supplied or that task 2.2.1 is complete in the roadmap.
+  Date/Author: 2026-12-12, implementation agent recording the owner's direction.
 
 ## Outcomes & retrospective
 
@@ -669,8 +678,9 @@ Measured churn, net `git diff --numstat` from each base to its tip:
   cent of the boundary body lines; no lint expectation was needed.
 
 The owner's two readings — reviewability and the field-name form — were not
-supplied in this session, so the note records them as pending and the roadmap
-tick is held. Every other acceptance criterion is evidenced above.
+supplied. The note records them as pending, and on 2026-12-12 the owner
+directed the pull request to be merged with the roadmap tick deferred (`D12`).
+Every other acceptance criterion is evidenced above.
 
 ## Context and orientation
 
