@@ -345,6 +345,9 @@ another.
     not duplicated. The base build spent most of its time queued; the eleven
     trybuild fixtures alone took about twenty minutes.
 - [ ] `EP-M1` Spike commit S1: `BufferMode` promotion, behaviour preserved.
+  - [x] (2026-12-12T01:10Z) S1 committed as `a16f04b`; only
+    `src/process/buffer/mod.rs` and `src/process/buffer/tests.rs` changed,
+    and `cargo check --lib` passed. The S1 gates are running.
 - [ ] `EP-M2` Spike commit S2: plain `tracing` instrumentation and tests.
 - [ ] `EP-M3` Spike commit S3: Statelet conventions; branch published.
 - [ ] `EP-M4` Statelet: validation note, ADR, documentation, roadmap tick.
