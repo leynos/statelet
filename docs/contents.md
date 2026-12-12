@@ -24,6 +24,10 @@ set.
 - [Validation notes directory](validation-notes/README.md) is the directory
   those filled forms are committed to, and explains how a note is named and
   marked.
+- [2.2.1 `ProcessBuffer` validation
+  note](validation-notes/2.2.1-mdtablefix-processbuffer.md) records the
+  conventions-only observation on `mdtablefix`, blocks on the unnamed upstream
+  state, and reports the unmerged spike in its prose sections.
 
 ## Execution plans
 
@@ -57,8 +61,8 @@ set.
     including its local verification.
 
   - [Annotate `mdtablefix` `ProcessBuffer` with the conventions-only baseline](execplans/2-2-1-annotate-mdtablefix-processbuffer-with-conventions-only-baseline.md)
-    is the draft plan for task 2.2.1, awaiting owner approval; it changes no
-    code and records no evidence yet.
+    records the approved and delivered task 2.2.1: the unmerged spike, the
+    blocked validation note, and the comparison evidence.
 
 ## Product and design
 

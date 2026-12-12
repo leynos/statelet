@@ -414,8 +414,23 @@ another.
     are unchanged and the focused suite still passes 47 tests. S4 is the cited
     tip, and its three gates are green (`GATE_EXIT=0`); logs
     `/tmp/s4-*-mdtablefix-statelet-2-2-1.out`. A fresh milestone review over
-    `base..S4` is running.
+    `base..S4` completed with zero findings.
+  - [x] (2026-12-12T05:26Z) The spike branch was pushed at `d921e8c`; draft
+    [PR #771](https://github.com/leynos/mdtablefix/pull/771) was opened and its
+    first hosted CI run was green: `build-test`, Verus `verify`, the seven CI
+    matrix jobs, and CodeScene all succeeded. The non-check
+    `dependabot-automerge` run ended `startup_failure` with zero jobs and no
+    logs. The draft was closed unmerged at 2026-12-12T05:26:15Z, and upstream
+    issue [#772](https://github.com/leynos/mdtablefix/issues/772) records the
+    unnamed state.
 - [ ] `EP-M4` Statelet: validation note, ADR, documentation, roadmap tick.
+  - [x] (2026-12-12T05:40Z) The note was created with `TBD` cells and
+    `committed_state_name_notes_are_usable` failed naming `TBD`; the filled
+    note passes 110/110 contract tests. Logs
+    `/tmp/note-contract-red-statelet-2-2-1.out` and
+    `/tmp/note-contract-green-statelet-2-2-1.out`.
+  - [ ] The owner's two readings, the roadmap tick, and the full Statelet
+    gates remain.
 
 ## Surprises & discoveries
 
@@ -601,10 +616,33 @@ another.
 
 ## Outcomes & retrospective
 
-Not started. At completion, compare the result with `Purpose`, record the final
-measured churn in both repositories against `Tolerances`, state which register
-statuses the observation produced and why, and list the findings against the
-baseline.
+Delivered. The spike branch holds S1 (`a16f04b`), S2 (`596a0dc`), S3
+(`134e9ad`), and the test-hygiene commit S4 (`d921e8c`); the cited tip is S4.
+Draft PR #771 was pushed, its first hosted CI run was green, and it was closed
+unmerged. Upstream issue #772 records the unnamed state.
+
+The register describes the base commit: `state-display-name: Not a named type`
+(blocking), `identifier-need: None`, `metrics-cardinality: Bounded`, and
+`tracing-use: None`. The note therefore resolves to `Not resolved`, as ADR 0004
+requires for a state that has not landed.
+
+Measured churn, net `git diff --numstat` from each base to its tip:
+
+- Statelet: 7 non-ExecPlan files and the documentation lines recorded by the
+  final `git diff --numstat`; code and configuration unchanged. The limits are
+  9 files and 480 documentation lines.
+- `mdtablefix`: 8 files (limit 12); 1,056 changed code lines against a 1,000
+  budget; 80 configuration lines against 70; documentation unchanged (limit
+  zero); `src/process/buffer/mod.rs` +90/-13 (103 lines) against 140. The code
+  and configuration overruns are recorded in the note's `Comparison` as
+  evidence of the baseline's boilerplate.
+- The three-commit state chain and the fixed field vocabulary are exercised by
+  the exhaustive table, the snapshot, and three properties. The findings
+  against the baseline: the traces at S2 and S4 are identical; Statelet adds no
+  diagnostic question over plain `tracing`; it removes 25 production field-name
+  literals but leaves the labels and the tests' four field-name literals; one
+  `record` line per return path; annotation and `record` lines are 33.6 per
+  cent of the boundary body lines; no lint expectation was needed.
 
 ## Context and orientation
 
