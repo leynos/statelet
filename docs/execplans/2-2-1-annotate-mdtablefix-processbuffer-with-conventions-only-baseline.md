@@ -337,9 +337,13 @@ another.
     (`GATE_EXIT=0`); log `/tmp/base-lint-mdtablefix-statelet-2-2-1.out`. The
     Clippy stage finished in 39m 34s and the Whitaker Dylint build in 36m 35s,
     almost all of it queued behind shared compiler admission.
-  - [ ] Untouched-base `make test`; delegated to a fresh scrutineer after the
-    original gate-runner's session ended while `make lint` was still running.
-    The orphaned lint process finished successfully and was not duplicated.
+  - [x] (2026-12-12T00:51Z) Untouched-base `make test` exited 0
+    (`GATE_EXIT=0`); log
+    `/tmp/base-test-mdtablefix-statelet-2-2-1.out`. Delegated to a fresh
+    scrutineer after the original gate-runner's session ended while `make lint`
+    was still running; the orphaned lint process finished successfully and was
+    not duplicated. The base build spent most of its time queued; the eleven
+    trybuild fixtures alone took about twenty minutes.
 - [ ] `EP-M1` Spike commit S1: `BufferMode` promotion, behaviour preserved.
 - [ ] `EP-M2` Spike commit S2: plain `tracing` instrumentation and tests.
 - [ ] `EP-M3` Spike commit S3: Statelet conventions; branch published.
