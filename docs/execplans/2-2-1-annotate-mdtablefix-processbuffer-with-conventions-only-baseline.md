@@ -353,6 +353,35 @@ another.
     The test gate took about 32 minutes, most of it the rebuilt trybuild
     fixtures.
 - [ ] `EP-M2` Spike commit S2: plain `tracing` instrumentation and tests.
+  - [x] (2026-12-12T02:14Z) Red observed: with the tests and `label` present
+    but no instrumentation, 30 buffer tests pass and 17 transition tests fail,
+    each with "captured no boundary span"; log
+    `/tmp/red-s2-mdtablefix-statelet-2-2-1.out` (`RED_EXIT=101`).
+  - [x] (2026-12-12T02:16Z) Green: the three attributes and thirteen `record`
+    lines make 47 focused tests pass; the snapshot is committed. Log
+    `/tmp/green6.out` and the four earlier green logs.
+  - [x] (2026-12-12T02:20Z) Negative control 1 (state-before declared empty
+    and recorded after the mode assignment): the text-to-table row fails with
+    `Some("Table")` where `Text` is required, and `INV-chain` fails with a
+    shrunk one-line counter-example, `["| a | b |"]`; logs
+    `/tmp/control1-table-mdtablefix-statelet-2-2-1.out` and
+    `/tmp/control1-chain-mdtablefix-statelet-2-2-1.out`. Reverted.
+  - [x] (2026-12-12T02:22Z) Negative control 2 (delete the `released_blank`
+    `record`): the row fails with `None` instead of `released_blank`; log
+    `/tmp/control2-mdtablefix-statelet-2-2-1.out`. Reverted.
+  - [x] (2026-12-12T02:24Z) Negative control 3 (delete the `outcome`
+    declaration, keep its `record`): the row fails with `None` for
+    `transition.outcome`, showing the silent drop (`AXIOM-2`); log
+    `/tmp/control3b-mdtablefix-statelet-2-2-1.out`. Reverted.
+  - [x] (2026-12-12T02:30Z) A parallel-suite race made `INV-chain` fail
+    intermittently: a thread-local capture shares the process-wide callsite
+    interest cache with `tracing-test` tests, so a concurrent cache rebuild
+    could hide a span. Fixed by installing `tracing-test`'s global subscriber
+    once in the capture helper; five consecutive focused runs then passed.
+  - [x] (2026-12-12T02:36Z) S2 committed as `d8459e5`. The commit is 1,011
+    changed code lines, above the 1,000-line spike code budget; the overrun is
+    recorded in the note's `Comparison` as evidence of the baseline's
+    boilerplate, not concealed. The S2 gates are running.
 - [ ] `EP-M3` Spike commit S3: Statelet conventions; branch published.
 - [ ] `EP-M4` Statelet: validation note, ADR, documentation, roadmap tick.
 
@@ -405,6 +434,20 @@ another.
   `GATE_EXIT=0`. Evidence: the log's final marker arrived after the session
   ended. Impact: resume from the log's `GATE_EXIT` marker rather than rerunning
   an orphaned gate; only the remaining gate needs a new owner.
+- Observation: `tracing::subscriber::with_default` is thread-local, but the
+  callsite interest cache is process-wide. A parallel `tracing-test` rebuild
+  could hide one of the capture's spans and make `INV-chain` fail on a valid
+  input. Evidence: the property passed alone and failed in the full suite with
+  a shrunk input that replayed cleanly; five runs passed after installing
+  `tracing-test`'s global subscriber once in the capture helper. Impact: the
+  spike's tests depend on a process-global interest guard, another cost of the
+  baseline worth reporting.
+- Observation: S2 alone changed 1,011 code lines, above the whole-spike
+  1,000-line code budget. The capture subscriber and the exhaustive field table
+  are larger than estimated; the module docs the two repositories require are a
+  material part of that. Impact: the overrun is recorded in the note's
+  `Comparison` as evidence of the baseline's cost, and the plan does not hide
+  it by trimming the tests it promised.
 
 ## Decision log
 
