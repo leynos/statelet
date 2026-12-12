@@ -400,8 +400,18 @@ another.
   - [x] (2026-12-12T03:39Z) S3 `make check-fmt` and `make lint` exited 0;
     logs `/tmp/s3-check-fmt-...out` and `/tmp/s3-lint-...out`.
   - [x] (2026-12-12T03:58Z) S3 `make test` exited 0; log
-    `/tmp/s3-test-mdtablefix-statelet-2-2-1.out`. The milestone CodeRabbit CLI
-    review is running before publication.
+    `/tmp/s3-test-mdtablefix-statelet-2-2-1.out`.
+  - [x] (2026-12-12T04:09Z) Milestone CodeRabbit CLI review completed on
+    `base..S3` with three findings. Two are valid test-hygiene defects: eleven
+    changed assertions in `tests.rs` lack the required diagnostics, and
+    `drop` is called on the `Copy` boolean returned by `handle_fence_line`.
+    The third, that the Git-only `statelet` dependency blocks crates.io
+    publication, is the intended unmerged-spike design (`D1`, `OD-3(b)`, ADR
+    0009) and is declined with that ground.
+  - [x] (2026-12-12T04:14Z) Hygiene commit S4 `d921e8c` adds the assertion
+    messages and replaces the `Copy`-type `drop`; the three comparison commits
+    are unchanged and the focused suite still passes 47 tests. S4 is the cited
+    tip, and its three gates are running.
 - [ ] `EP-M4` Statelet: validation note, ADR, documentation, roadmap tick.
 
 ## Surprises & discoveries
@@ -577,6 +587,14 @@ another.
   `tracing-attributes` 0.1.31, which the braced form needs. Whether the braces
   hurt reviewability is the owner's reading, not the author's. Date/Author:
   2026-12-11, planning agent.
+- D11. Decision: a fourth, test-hygiene commit follows the three comparison
+  commits after the milestone review. The review found missing assertion
+  diagnostics on lines the mechanical S1 edit had touched and a `drop` call on a
+  `Copy` boolean; both are fixed at source in S4 without changing any
+  comparison commit or test expectation. Rationale: the three-commit structure
+  isolates Statelet's delta, so a hygiene commit on top preserves it while
+  answering the review. The cited tip is S4, and its gates are run separately.
+  Date/Author: 2026-12-12, implementation agent after the milestone review.
 
 ## Outcomes & retrospective
 
