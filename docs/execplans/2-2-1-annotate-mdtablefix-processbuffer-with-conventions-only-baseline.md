@@ -445,6 +445,14 @@ another.
     3 doctests, workflow contracts, topology command, and 18 feature-matrix
     cases), `make markdownlint`, and `make nixie`; logs
     `/tmp/final2-*-statelet-2-2-1.out`.
+  - [x] (2026-12-12T09:00Z) The owner (Payton) authorised a narrow, optional
+    `#[statelet::transition]` proc-macro prototype from this task's evidence:
+    43 annotation and recording lines across three methods, 13 manual outcome
+    sites, and a constants-only variant that changed neither the burden nor the
+    trace. ADR 0010 records the decision and its limits. The authorisation
+    ticks no roadmap task, does not approve publishing or merging the spike,
+    does not satisfy a release gate, and does not supply the pending
+    readability readings. The prototype is authorised but not started here.
   - [ ] The owner's two readings are still pending; the roadmap tick and the
     ExecPlan completeness assessment are held until they are recorded.
 

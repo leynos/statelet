@@ -97,6 +97,12 @@ split is a Rust language constraint. The split is not justified before the
 macro earns its place. This sequence keeps the maintenance and dependency
 topology cost proportional to proven value.
 
+[ADR 0010](adrs/adr-0010-authorise-a-narrow-transition-attribute-prototype.md)
+authorises a narrow, optional prototype of the attribute macro from the Phase 2
+`mdtablefix` evidence ahead of that sequence. The prototype does not relax the
+shipping sequence or the publication gate: `statelet-macros` is introduced only
+if the baseline comparison and the later validations justify it.
+
 ### 3.2 Make the runtime crate the vocabulary owner
 
 Decision: `statelet` owns public traits, documentation, feature flags, tracing
