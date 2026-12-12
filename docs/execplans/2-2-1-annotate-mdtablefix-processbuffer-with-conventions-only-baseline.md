@@ -473,6 +473,15 @@ another.
     `released_blank` parent pairs and an EOF table-closure line from a local
     probe (`flush` with `before=Table outcome=reflowed`), and states the
     snapshot line's limit. Second reassessment requested.
+  - [x] (2026-12-12T13:40Z) The final whole-plan assessment (comment
+    7652347766) found the churn figure stale (712 lines, not 638; 232 over the
+    budget, and 520 even without ADR 0010) and the label-swap negative control
+    unrecorded. Updated the retrospective and ran the control: both
+    `mode_label_is_the_variant_name` cases fail with `Actual: "Table", which
+    isn't equal to "Text"` and the converse, `mode_labels_differ` still passes,
+    the patch is reverted, and the spike remains at `d921e8c`; log
+    `/tmp/control4-label-swap-mdtablefix-statelet-2-2-1.out`. Final
+    reassessment requested.
   - [ ] The owner's two readings are still pending; the roadmap tick is held
     until they are recorded. The owner directed the merge with the tick
     deferred (`D12`).
@@ -682,10 +691,11 @@ requires for a state that has not landed.
 
 Measured churn, net `git diff --numstat` from each base to its tip:
 
-- Statelet: 8 non-ExecPlan files (limit 9); 638 changed documentation lines
-  against a 480-line budget; code and configuration unchanged. The 158-line
-  excess is ADR 0010 (192 lines), added by the owner's 2026-12-12 decision and
-  not in the original estimate; the original-scope documentation is 446 lines.
+- Statelet: 8 non-ExecPlan files (limit 9); 712 changed documentation lines
+  against a 480-line budget; code and configuration unchanged. The 232-line
+  excess is ADR 0010 (192 lines, not in the original estimate), ADR 0009
+  growing to 249 lines against an estimate of 110, and the validation note
+  growing to 216 against 150. Excluding ADR 0010 the churn is still 520 lines.
 - `mdtablefix`: 8 files (limit 12); 1,056 changed code lines against a 1,000
   budget; 80 configuration lines against 70; documentation unchanged (limit
   zero); `src/process/buffer/mod.rs` +90/-13 (103 lines) against 140. The code
