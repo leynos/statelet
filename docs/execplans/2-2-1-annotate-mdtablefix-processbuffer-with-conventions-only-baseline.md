@@ -465,6 +465,14 @@ another.
     passed and was reverted (spike unchanged at `d921e8c`); the note gained the
     S2..S4 row and snapshot trace lines; ADR 0009 gained a dated addendum.
     Reassessment requested.
+  - [x] (2026-12-12T11:55Z) The reassessment (comment 7651011934) addressed
+    the no-subscriber and ADR 0009 findings, but held the trace-evidence
+    finding open: the rejected `flush` example omitted its snapshot
+    indentation and parent, and the `before=Text outcome=empty` line alone did
+    not show an end-of-input table closure. The note now shows the indented
+    `released_blank` parent pairs and an EOF table-closure line from a local
+    probe (`flush` with `before=Table outcome=reflowed`), and states the
+    snapshot line's limit. Second reassessment requested.
   - [ ] The owner's two readings are still pending; the roadmap tick is held
     until they are recorded. The owner directed the merge with the tick
     deferred (`D12`).
