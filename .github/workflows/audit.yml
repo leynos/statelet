@@ -32,7 +32,7 @@ jobs:
         with:
           python-version: '3.14'
       - name: Setup uv
-        uses: astral-sh/setup-uv@b06acff4b6a41bdd9cdac56507ead0bd7734e757
+        uses: astral-sh/setup-uv@621dccddd465da8a0a309cfe2c9cc368df6c91a1
         with:
           python-version: '3.14'
       - name: Audit dependencies
