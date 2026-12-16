@@ -42,7 +42,7 @@ jobs:
         with:
           globs: '**/*.md'
       - name: Setup uv
-        uses: astral-sh/setup-uv@b06acff4b6a41bdd9cdac56507ead0bd7734e757
+        uses: astral-sh/setup-uv@e170c9abbd78588c35b75a61de4a1fe2908c3cb1
         with:
           python-version: '3.14'
       - name: Spelling
