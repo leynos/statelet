@@ -35,7 +35,7 @@ jobs:
         with:
           version: "0.6.1"
       - name: Setup uv
-        uses: astral-sh/setup-uv@b06acff4b6a41bdd9cdac56507ead0bd7734e757
+        uses: astral-sh/setup-uv@ac87a45248d2d392aa1876b67bf2a7ee9fe36ca8
         with:
           python-version: '3.14'
       - name: Install test runner
