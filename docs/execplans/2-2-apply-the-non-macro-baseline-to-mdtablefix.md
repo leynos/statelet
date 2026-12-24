@@ -979,7 +979,10 @@ closes. The label function `L` maps the three `ContinuationMode` variants to
 three string literals. The outcome function `O` maps each `(n, r)` pair to a
 label. For `update_span_state`, `r` is determined by the returned
 `SpanStateUpdate` variant, so `O` factors through a projection `P` from
-variants to labels.
+variants to labels. One return path of `apply_continuation_chunk` is a
+fall-through whose outcome `apply_span_update` records on the boundary's own
+span, so the outer outcome function ranges over the effect that helper produced
+(`kept_buffering`, `split`, or `flushed`).
 
 For the Statelet contract, model each gate `g` in `{G1, G2, G3}` with the
 roadmap task number ADR 0003 binds it to, and the roadmap as the set of task
