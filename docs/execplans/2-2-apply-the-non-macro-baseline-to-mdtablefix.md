@@ -5,8 +5,8 @@ This ExecPlan (execution plan) is a living document. The sections `Constraints`,
 `Outcomes & retrospective`, `Conformance basis`, and `Verification plan` must
 be kept up to date as work proceeds.
 
-Status: DRAFT (design review applied; awaiting owner approval and the owner
-decisions `OD-1` to `OD-8`)
+Status: APPROVED WITH DIRECTED REVISIONS (revision 3 applies the owner's
+answers of 2026-12-24 to `OD-1` to `OD-8`; implementation not started)
 
 Branch: `2-2-apply-the-non-macro-baseline-to-mdtablefix`
 
@@ -60,10 +60,12 @@ answered no diagnostic question that plain `tracing` had not answered.
 Observable success: `docs/validation-notes/2.2.2-mdtablefix-continuation.md`
 passes the `StateName` note contract; an unmerged spike branch in
 `leynos/mdtablefix` carries the comparison arms with passing gates;
-`docs/validation-notes/2.2.3-phase-2-exit.md` records the comparison, the
-measurements, and the decision; a machine-checked gate-decision register records
-`G1`; and `make check-fmt`, `make lint`, and `make test` pass in Statelet with
-roadmap tasks 2.2.2 and 2.2.3 ticked.
+`docs/validation-notes/2.2.3-phase-2-exit.md` records the comparison, a
+non-functioning mockup of the proposed attribute applied to the same code, the
+benchmark of adoption friction, observability, and maintenance burden, and the
+decision; the roadmap contract accepts a completed gate task; and
+`make check-fmt`, `make lint`, and `make test` pass in Statelet with roadmap
+tasks 2.2.2 and 2.2.3 completed through `mapsplice`.
 
 Existing behaviour is preserved throughout. `mdtablefix` output does not change
 for any input, no function signature changes, and nothing merges into
@@ -80,6 +82,112 @@ the new branch and therefore carrying new commit identifiers). Full identifiers
 are in `Context and orientation`. Wyvern and scrutineer are agent roles on the
 owner's host: Wyvern does read-only reconnaissance, and scrutineer runs the
 repository gates and reports their logs.
+
+## Illustration: one boundary in three forms
+
+The owner directed (`OD-7`) that the proposed `#[statelet::transition]`
+attribute is not built in this step, and that its difference from the
+conventions is shown by a *non-functioning mockup* applied to the same code. A
+mockup here means source text that has never been compiled: no such macro
+exists, and its argument grammar is only sketched in design §6. The three
+listings below show `update_span_state` from
+`src/wrap/continuation/span_state.rs`. The first is the code on `mdtablefix`
+`main` today. The second is the form the conventions arm (commit T4) is
+expected to take, following the published 2.2.1 spike. The third is the mockup.
+Labels are provisional until `EP-M0` fixes them.
+
+The undecorated baseline (in all three listings the `OpenSpan` literal is
+condensed to one line; nothing else differs from the source):
+
+```rust
+pub(super) fn update_span_state(
+    continuation: &str,
+    continuation_offset: usize,
+    pending: &mut PendingPrefix,
+) -> SpanStateUpdate {
+    let chunk = ContinuationChunk::new(continuation, continuation_offset);
+    let raw_fence = pending.open_fence_len.unwrap_or(0);
+    match scan_continuation_span_state(continuation, raw_fence) {
+        Some(new_fence) if new_fence > 0 => {
+            record_open_span(chunk, OpenSpan { raw: raw_fence, new: new_fence }, pending);
+            SpanStateUpdate::StillOpen
+        }
+        _ => resolve_closed_span(chunk, raw_fence, pending),
+    }
+}
+```
+
+The conventions baseline, using ordinary `tracing` with Statelet's trait and
+field constants:
+
+```rust
+#[tracing::instrument(
+    level = "trace",
+    skip_all,
+    fields(
+        {fields::TRANSITION_NAME} = "update_span_state",
+        {fields::TRANSITION_STATE_BEFORE} = pending.continuation_mode.state_name(),
+        {fields::TRANSITION_EVENT} = "chunk_joined",
+        {fields::TRANSITION_OUTCOME} = tracing::field::Empty,
+    )
+)]
+pub(super) fn update_span_state(
+    continuation: &str,
+    continuation_offset: usize,
+    pending: &mut PendingPrefix,
+) -> SpanStateUpdate {
+    let chunk = ContinuationChunk::new(continuation, continuation_offset);
+    let raw_fence = pending.open_fence_len.unwrap_or(0);
+    let update = match scan_continuation_span_state(continuation, raw_fence) {
+        Some(new_fence) if new_fence > 0 => {
+            record_open_span(chunk, OpenSpan { raw: raw_fence, new: new_fence }, pending);
+            SpanStateUpdate::StillOpen
+        }
+        _ => resolve_closed_span(chunk, raw_fence, pending),
+    };
+    Span::current().record(fields::TRANSITION_OUTCOME, update.outcome_label());
+    update
+}
+```
+
+The mockup of the proposed attribute:
+
+```rust
+// MOCKUP: never compiled. No `statelet::transition` macro exists, and the
+// `outcome(...)` argument is invented here for illustration.
+#[statelet::transition(
+    state(pending.continuation_mode),
+    event("chunk_joined"),
+    infallible,
+    outcome(SpanStateUpdate::outcome_label),
+    tracing(level = "trace")
+)]
+pub(super) fn update_span_state(
+    continuation: &str,
+    continuation_offset: usize,
+    pending: &mut PendingPrefix,
+) -> SpanStateUpdate {
+    let chunk = ContinuationChunk::new(continuation, continuation_offset);
+    let raw_fence = pending.open_fence_len.unwrap_or(0);
+    match scan_continuation_span_state(continuation, raw_fence) {
+        Some(new_fence) if new_fence > 0 => {
+            record_open_span(chunk, OpenSpan { raw: raw_fence, new: new_fence }, pending);
+            SpanStateUpdate::StillOpen
+        }
+        _ => resolve_closed_span(chunk, raw_fence, pending),
+    }
+}
+```
+
+Both annotated forms still need the same two local helpers, which neither
+listing shows: an implementation of `statelet::StateName` for
+`ContinuationMode`, and a function mapping each `SpanStateUpdate` variant to an
+outcome label. The mockup's visible difference is therefore narrow. The field
+names disappear from the call site, the function body returns to the
+undecorated text, and the handwritten `record` call goes away. The trace a
+subscriber sees is meant to be identical: ADR 0010 requires the macro form to
+stay byte-identical to the plain form. What the mockup cannot show is listed in
+`Benchmark protocol`, so the comparison does not flatter it.
 
 ## Reconciliation with the current tree
 
@@ -107,20 +215,33 @@ differences below govern this plan. Each was checked at Statelet `origin/main`
   `#[statelet::transition]` prototype ahead of the roadmap sequence, and says
   to run it against continuation handling "when those tasks run". No prototype
   exists: `src/` holds only `lib.rs` and `fields.rs`, and the workspace has no
-  `statelet-macros` package. This plan is the *non-macro* baseline, so the
-  prototype is out of scope (`OD-7`); the plan keeps the snapshot-identity and
-  non-interference checks the prototype will later need.
+  `statelet-macros` package. The owner directed that it is not built here and
+  that a non-functioning mockup on the same code illustrates the difference
+  (`OD-7`, `D12`). ADR 0010's continuation run stays owed if `G1` continues.
 - Design §12 and roadmap 2.2.3 defer build-time and artefact-size measurement
   here (`D7` in the 2.2.1 plan). No measurement command, script, or Makefile
-  target exists in either repository. The only protocol is the Phase 4
-  macro-cost template, which cannot be reused as a form because its
-  `candidate-id` row needs a macro revision.
-- The exit-register contract cannot survive the 2.2.3 tick as written.
+  target exists in either repository. The owner directed that the benchmark
+  cover adoption friction, observability, and maintenance burden, against the
+  undecorated baseline and the mockup (`D13`). Build time and artefact size are
+  still recorded, because roadmap 2.2.3 asks for them by name.
+- The exit-register contract is out of step with how the roadmap is edited.
   `tests/v0_1_exit_register_contract/support.rs` binds `G1` to task `2.2.3`,
   and its `check_gate_tasks` function requires the literal line prefix
-  `- [ ] 2.2.3.`. Ticking the box fails the gate-binding tests. No gate has
-  been decided before, so the contract has never had to represent a decided one.
-  `EP-M5` adds that.
+  `- [ ] 2.2.3.`, so completing the task as the roadmap instructs fails the
+  gate-binding tests. The project edits its roadmap with `leynos/mapsplice`,
+  whose `complete` command turns `- [ ]` into `- [x]` and may append a done
+  marker to the title. A rule that forbids that edit prevents no failure: a
+  decided gate is the normal end of a gate. The owner directed that the
+  machinery align with `mapsplice` and carry no constraint without value, so
+  `EP-M5` removes the rule instead of building a register around it (`D14`).
+- The installed `mapsplice` exports `docs/roadmap.md` without error
+  (`format_version` 4), so the roadmap already has the required shape. Three
+  test crates each read the roadmap with their own line grammar. The other two
+  already tolerate completion: the `StateName` contract binds by title
+  fragment, and the macro-cost contract reads both marks. One documented rule
+  is stale: `docs/documentation-style-guide.md` forbids footnotes in
+  roadmap-shaped Markdown because `mapsplice` "rejects footnote references",
+  and the installed `mapsplice` now accepts them.
 - In 2.2.1, the plain-`tracing` step S2 already used the dotted `transition.*`
   field names and an outcome per return path. Those names *are* Statelet's
   documented field contract, so the S2-to-S3 difference measured only "the
@@ -133,74 +254,64 @@ differences below govern this plan. Each was checked at Statelet `origin/main`
   editing it; this plan cites the current paths and edits neither record.
 - ADR 0003 says `G1` "may provide an early off-ramp", and its "Outstanding
   decisions" keep the choice of exit open "until G2 and G3", while roadmap
-  2.2.3 says the note "chooses one of the three exits". Reconciling them is an
-  owner decision (`OD-8`).
+  2.2.3 says the note "chooses one of the three exits". The owner accepted the
+  vocabulary that honours ADR 0003's reservation (`OD-8`).
 
-## Owner decisions required
+## Owner decisions
 
-Only the repository owner can decide or run the following. Each lists the
-recommended option first. Implementation does not begin until `OD-1` to `OD-8`
-are answered; `OD-9` is answered at `EP-M6`.
+The owner answered `OD-1` to `OD-8` on 2026-12-24 (UTC), accepting the
+recommended option except where a direction is recorded below. `OD-9` is
+answered at `EP-M6`.
 
-- `OD-1`: approve this plan, including that task 2.2.1 is not repeated, the
-  spike branch structure of `D1`, and the scope of the ADR 0009 addendum that
-  permits it (`EP-M0` lands that addendum before anything is pushed upstream).
-- `OD-2`: authorize outward work in `leynos/mdtablefix`: one new unmerged
+- `OD-1`: approved, including that task 2.2.1 is not repeated, the spike
+  branch structure of `D1`, and the ADR 0009 addendum that permits it (`EP-M0`
+  lands that addendum before anything is pushed upstream).
+- `OD-2`: authorized. Outward work in `leynos/mdtablefix` is one new unmerged
   branch `statelet-2-2-continuation-baseline`; one draft pull request, closed
   unmerged once its first hosted runs are recorded; further pushes only as
   hygiene commits if a hosted check fails; and at most one issue recording the
   upstream observations in `Surprises & discoveries`, with no action requested.
   Each push runs upstream's `build-test` job on a paid `ubicloud-standard-4`
-  runner and its Verus job. Option (b): no issue.
-- `OD-3`: confirm how the 2.2.2 note's register reads `ContinuationMode` at the
-  base. Recommended (a): `state-display-name: Enumerated` (the enum is a named
-  type on `main`, and its derived `Debug` already yields `Normalize`,
-  `TightCodeSpan`, and `VerbatimFlush` in landed trace events);
-  `identifier-need: None` (nothing at the base consumes a mode label);
-  `metrics-cardinality: Bounded`; and `tracing-use: Partial` (the mode appears
-  in landed events, under inconsistent keys and with no `transition.*` field).
-  The note is then admissible and is the first to contribute to task 3.2.1. The
-  counter-argument is real: ADR 0004 defines `Enumerated` by "the actual
-  strings each annotated state can return", and at the base the type has no
-  `StateName` implementation, only `Debug`; ADR 0009 rejected the neighbouring
-  idea of admitting spike-only types. Option (b): amend ADR 0004 with a
-  blocking status for a named type with no landed `StateName` implementation;
-  this changes the contract and its test and needs a plan revision.
-- `OD-4`: confirm the comparator. Recommended (a): the spike carries a bare
-  plain-`tracing` commit (T2) before the documented-fields commit (T3), so the
-  note can separate what the field contract adds from what the crate adds.
-  Option (b): omit T2 and record the bare form's cost from a discarded `EP-M0`
-  probe only, matching 2.2.1's shape exactly.
-- `OD-5`: choose where the measurements run. Recommended (a): a GitHub-hosted
+  runner and its Verus job.
+- `OD-3`: the 2.2.2 note's register reads `ContinuationMode` at the base as
+  `state-display-name: Enumerated` (the enum is a named type on `main`, and its
+  derived `Debug` already yields `Normalize`, `TightCodeSpan`, and
+  `VerbatimFlush` in landed trace events); `identifier-need: None`;
+  `metrics-cardinality: Bounded`; and `tracing-use: Partial`. The note says the
+  labels come from landed `Debug` output, not from a `StateName` implementation.
+- `OD-4`: the spike carries a bare plain-`tracing` commit (T2) before the
+  documented-fields commit (T3).
+- `OD-5`: build time and artefact size are measured on a GitHub-hosted
   `ubuntu-latest` runner, through a workflow file that exists only on the spike
-  branch's final commit H and runs on that push. Option (b): the owner runs the
-  commands in `Concrete steps` on a quiet machine and supplies the samples.
-  Option (c): this shared host, accepting that its compile-admission queue and
-  shared `sccache` server confound wall-clock time, with the result recorded as
-  `Inconclusive` unless the same-code control is tight.
-- `OD-6`: direct how the 2.2.1 closure is published. Recommended (a): the
-  owner confirms that the content of local commit `2ddde40` is cherry-picked
-  onto a fresh branch from `origin/main` and opened as its own small pull
-  request at the start of implementation; if it is still unmerged when the
-  2.2.2 pull request is ready, the 2.2.2 pull request is stacked on it. Option
-  (b): the tick is folded into the 2.2.2 pull request. Option (c): the owner
-  publishes it by hand.
-- `OD-7`: confirm that the ADR 0010 prototype is not built or run inside step
-  2.2. Option (b): build the prototype first; that is a different plan and
-  delays the `G1` decision.
-- `OD-8`: decide how a `G1` decision is expressed and recorded. Recommended
-  vocabulary (a): `Stop: E1 ship nothing`, `Continue: provisional E2`, or
-  `Continue: provisional E3`, which honours ADR 0003's reservation of the final
-  B1 and B2 verdicts for `G2` and `G3`. Option (b): the three exits as final
-  choices, which needs ADR 0003's "Outstanding decisions" amended. Recommended
-  record (a): a new ADR 0011 that amends ADR 0003 through the style guide's
-  `Amended by ADR-nnnn` banner and `## Amendments` section, and holds the
-  gate-decision register. Option (b): a dated addendum to ADR 0003, the form
-  ADR 0004 has used for rule changes, though the style guide does not define
-  addenda.
+  branch's final commit H and runs on that push.
+- `OD-6`: the content of local commit `2ddde40` is cherry-picked onto a fresh
+  branch from `origin/main` and opened as its own small pull request at the
+  start of implementation. The roadmap tick in it must equal what
+  `mapsplice complete docs/roadmap.md 2.2.1` produces. If it is still unmerged
+  when the 2.2.2 pull request is ready, the 2.2.2 pull request is stacked on it.
+- `OD-7`: the ADR 0010 prototype is not built or run inside step 2.2.
+  Direction: illustrate the difference with a non-functioning mockup applied to
+  the same code (`D12`), and benchmark against it (`D13`).
+- `OD-8`: a `G1` decision is one of `Stop: E1 ship nothing`,
+  `Continue: provisional E2`, or `Continue: provisional E3`. The recommended
+  record form (a new ADR holding a machine-checked gate-decision register) is
+  withdrawn under the owner's direction on roadmap machinery: the decision is
+  recorded in the 2.2.3 note and by completing the roadmap task, and no ADR is
+  added or amended (`D14`).
 - `OD-9` (at `EP-M6`): supply the two pending 2.2.1 readings and the matching
   continuation reading, or waive them on the record; then decide `G1`. The
   implementer prepares evidence and a recommendation and does not decide.
+
+Two further directions were given with those answers. The roadmap validation
+machinery must align with the structure `leynos/mapsplice` requires, without
+constraints that bring no value. And the benchmark must cover adoption
+friction, observability, and maintenance burden, against the current
+undecorated baseline and the mockup.
+
+The value test applied throughout this revision is the one the project's design
+guidance states: for each obligation, name the decision it informs, the failure
+it prevents or detects, the property it establishes, or the external
+requirement it satisfies; if none can be named, omit it.
 
 ## Constraints
 
@@ -225,14 +336,20 @@ are answered; `OD-9` is answered at `EP-M6`.
 - Statelet's public API, `Cargo.toml` dependencies, and features do not change.
   Statelet gains no runtime dependency.
 - Accepted ADR text is preserved. ADR 0009 changes only by a dated addendum,
-  and ADR 0003 only as `OD-8` directs.
-  `docs/phase-2-validation-note-template.md` and
+  and ADR 0003 is not edited. `docs/phase-2-validation-note-template.md` and
   `docs/macro-cost-benchmark-note-template.md` are not edited.
+- The mockup is never compiled and is never committed as source to any branch
+  of either repository. It appears only as fenced text in Statelet
+  documentation, and every block opens with a comment saying it is a mockup.
+- Roadmap completion edits are made with `mapsplice complete`, previewed to
+  standard output first, and must change only the addressed checkbox marker.
+- A benchmark cell holds a value read from a recorded command, or a value
+  marked as predicted. A predicted value is never presented as observed.
 - Completed ExecPlans are historical and are not edited, including the 2.2.1
   plan (its closure is `OD-6`, a separate commit).
 - No Rust source file exceeds 400 lines. `support.rs` in
-  `tests/v0_1_exit_register_contract/` is at 398, so new contract code goes in
-  a new module file and the moved function shrinks `support.rs`.
+  `tests/v0_1_exit_register_contract/` is at 398, so the contract change must
+  not grow it.
 - `docs/users-guide.md` and `README.md` may gain only fenced blocks that are
   `bash` and carry a `<!-- tested-example: ... -->` marker;
   `tests/documented_examples.rs` rejects any other fence there.
@@ -240,7 +357,8 @@ are answered; `OD-9` is answered at `EP-M6`.
   overridden on this host, including for measurements.
 - The roadmap boxes for 2.2.2 and 2.2.3 stay unticked until their acceptance
   evidence exists. This planning pull request ticks nothing.
-- Implementation begins only after the owner approves the plan.
+- Implementation is a separate step from this planning change and starts from
+  `EP-M0`.
 
 ## Tolerances (exception triggers)
 
@@ -254,9 +372,9 @@ implementation pull requests and counted per pull request with
 `git diff --numstat "$(git merge-base origin/main HEAD)" HEAD`, excluding
 `docs/execplans/`:
 
-- Files: more than 18 distinct non-ExecPlan files triggers escalation.
+- Files: more than 14 distinct non-ExecPlan files triggers escalation.
 - Code (`tests/**/*.rs`, `src/**`, `Makefile` recipes, `scripts/`): more than
-  500 lines. `src/` is expected to stay at zero; any `src/` change escalates.
+  150 lines. `src/` is expected to stay at zero; any `src/` change escalates.
 - Configuration (`Cargo.toml`, `Cargo.lock`, `.github/`, `*.toml`): more than
   0 lines.
 - Documentation (`docs/**` except ExecPlans, `README.md`): more than 950
@@ -306,9 +424,9 @@ estimates here start from its actual figures, not its budgets.
   is named as a successful outcome in this plan's purpose.
 - Risk: the owner's decision (`OD-9`) is slow, and the repository is left in a
   half-state. Severity: medium. Likelihood: medium. Mitigation: three separate
-  pull requests (`D10`); `EP-M5` is coherent indefinitely with an empty
-  register; `EP-M6` opens only after the decision. If `OD-9` is unanswered,
-  work stops after `EP-M5` with nothing unmerged except the prepared note.
+  pull requests (`D10`); `EP-M5` is complete in itself; `EP-M6` opens only
+  after the decision. If `OD-9` is unanswered, work stops with nothing unmerged
+  except the prepared note.
 - Risk: annotation pushes a continuation function past a lint threshold.
   Severity: medium. Likelihood: medium. Mitigation: the architecture tolerance
   stops the work; a forced split is a finding for the note, not something to
@@ -338,14 +456,20 @@ estimates here start from its actual figures, not its budgets.
   low. Mitigation: everything is pushed once, before the draft pull request is
   closed, so its head keeps H reachable; the note cites full SHAs; `EP-M4`
   checks each through the GitHub API.
-- Risk: the contract change in `EP-M5` weakens the exit register. Severity:
-  high. Likelihood: low. Mitigation: the new rule is a strict equivalence
-  (ticked if and only if decided), the existing rejection tests keep their
-  expected strings for the undecided case, and each new rule has a negative
-  control.
-- Risk: another pull request claims ADR 0011 or edits the same roadmap lines.
-  Severity: low. Likelihood: low. Mitigation: before `EP-M5`, list open pull
-  requests and `docs/adrs/` on `origin/main`, and take the next free number.
+- Risk: removing the unticked rule hides a real defect. Severity: medium.
+  Likelihood: low. Mitigation: the two failures the binding does detect, a
+  bound task that is deleted and a bound task whose number moves, keep their
+  rejection tests; only the rule with no named failure is removed.
+- Risk: the mockup flatters the macro, because text that is never compiled
+  shows benefits and hides costs. Severity: high. Likelihood: high. Mitigation:
+  `Benchmark protocol` lists the costs a mockup cannot show and reports them as
+  unmeasured on the mockup's side, never as zero; every mockup cell is marked
+  predicted; and the mockup's line counts come from applying it as a patch in a
+  scratch checkout, not from estimation.
+- Risk: the benchmark's judgement measures drift towards the expected answer.
+  Severity: medium. Likelihood: medium. Mitigation: the question set, the
+  change scenarios, and the scoring rules are fixed in this plan before any arm
+  exists, and each score cites the captured output or the diff it rests on.
 
 ## Progress
 
@@ -357,23 +481,32 @@ estimates here start from its actual figures, not its budgets.
 - [x] (2026-12-24T17:55Z) First draft committed as `4863049`.
 - [x] (2026-12-24T19:00Z) Design review by a three-reviewer expert panel
   applied (revision 2).
-- [ ] Plan approved by the owner; `OD-1` to `OD-8` answered.
+- [x] (2026-12-24T20:10Z) Owner answered `OD-1` to `OD-8` with three
+  directions; revision 3 applies them.
 - [ ] `EP-M0` preflight, probes, the ADR 0009 addendum, and the 2.2.1 closure.
 - [ ] `EP-M1` plain-`tracing` arms on continuation handling (T1, T2, T3).
 - [ ] `EP-M2` Statelet conventions arm (S3′, S4′, T4).
-- [ ] `EP-M3` publication and measurement run (H); draft pull request closed
-  unmerged.
-- [ ] `EP-M4` the 2.2.2 validation note; roadmap 2.2.2 ticked.
-- [ ] `EP-M5` exit-register contract represents a decided gate.
-- [ ] `EP-M6` owner decision `OD-9` recorded; the 2.2.3 note and guides
-  updated; roadmap 2.2.3 ticked.
+- [ ] `EP-M3` publication, the build measurement run (H), and the benchmark's
+  observed cells; draft pull request closed unmerged.
+- [ ] `EP-M4` the 2.2.2 validation note; roadmap 2.2.2 completed.
+- [ ] `EP-M5` roadmap contract aligned with `mapsplice`.
+- [ ] `EP-M6` mockup and benchmark recorded; owner decision `OD-9` recorded;
+  the 2.2.3 note and guides updated; roadmap 2.2.3 completed.
 
 ## Surprises & discoveries
 
 - Observation: the exit-register contract requires `- [ ] 2.2.3.`, so the
-  roadmap's own instruction to tick the task breaks the suite. Evidence:
+  roadmap's own instruction to complete the task breaks the suite. Evidence:
   `tests/v0_1_exit_register_contract/support.rs`, `GATES` and
-  `check_gate_tasks`. Impact: `EP-M5` exists.
+  `check_gate_tasks`. Impact: `EP-M5` removes the rule (`D14`).
+- Observation: the installed `mapsplice` (reporting version 0.1.0) has
+  `complete` and `export` commands, which the local skill notes do not list.
+  `mapsplice export docs/roadmap.md` succeeds and reports task 1.1.1 as `done`
+  and tasks 2.2.1 to 2.2.3 as `open`. `complete --detail` takes a one-based
+  ordinal, not text. A scratch roadmap with a footnote reference and definition
+  was completed without error. Evidence: commands run 2026-12-24 (UTC). Impact:
+  roadmap edits in this plan use `mapsplice complete`, and the style guide's
+  footnote exception is stale.
 - Observation: `ContinuationMode` is already a named enum on `mdtablefix`
   `main`, unlike `ProcessBuffer`'s `in_table: bool`. Evidence:
   `src/wrap/paragraph/pending.rs` at the base. Impact: no state-naming commit
@@ -458,30 +591,27 @@ estimates here start from its actual figures, not its budgets.
   change, or the note records the gap. Date/Author: 2026-12-24.
 - D4. Decision: no Verus proof and no Kani harness. Rationale and revisit
   triggers are in `Formal verification decision`. Date/Author: 2026-12-24.
-- D5. Decision: the `G1` vocabulary and the record form are the owner's
-  (`OD-8`); this plan is written for the recommended options and is revised if
-  the owner chooses otherwise. Date/Author: 2026-12-24.
-- D6. Decision: the gate-decision reader and the tick rule live in a new
-  module `tests/v0_1_exit_register_contract/decisions.rs` that owns its own
-  parser, and `check_gate_tasks` moves there from `support.rs`. Rationale:
-  `support.rs`'s `parse_register` is fixed to the exit register's five cells
-  and rejects an empty table, the developers' guide says a new grammar owns its
-  own parser, and `support.rs` has two lines of headroom. Date/Author:
-  2026-12-24.
+- D5. Decision: the `G1` vocabulary is the owner's, and the owner accepted
+  `Stop: E1 ship nothing`, `Continue: provisional E2`, and
+  `Continue: provisional E3` (`OD-8`). Date/Author: 2026-12-24; revised in
+  revision 3.
+- D6. Superseded by `D14` in revision 3. It placed a gate-decision register
+  reader in a new contract module.
 - D7. Decision: the 2.2.3 note is an unmarked file. Rationale: it is neither a
   `StateName` note nor a macro-cost note; both contracts ignore unmarked files,
-  and adding either marker would subject it to the wrong register. To stop it
-  being contract-free, the gate-decision register cites it by path and `EP-M5`
-  requires the cited file to contain the exact decision string. Date/Author:
-  2026-12-24.
-- D8. Decision: the measurement protocol borrows the statistics of
-  `docs/macro-cost-benchmark-note-template.md` (medians of at least five paired
-  runs, alternating order, every sample kept, matching release settings)
-  without using the template as a form, and times the rebuild of the affected
+  and adding either marker would subject it to the wrong register. Revision 3
+  withdrew the check that would have bound the note to a decision register: a
+  test that a file contains a string detects nothing that a reviewer of the
+  closing pull request does not see. Date/Author: 2026-12-24.
+- D8. Decision: build time and artefact size are measured with the statistics
+  of `docs/macro-cost-benchmark-note-template.md` (medians of at least five
+  paired runs, alternating order, every sample kept, matching release settings)
+  without using the template as a form, timing the rebuild of the affected
   crates over warm dependencies instead of a whole clean build. Rationale:
   design §12 says the template's candidate identity needs a macro revision; and
   a whole clean build mostly times the dependency stack, which is identical
-  across arms. Date/Author: 2026-12-24.
+  across arms. Revision 3 makes this one part of the wider benchmark of `D13`.
+  Date/Author: 2026-12-24.
 - D9. Decision: one behaviour scenario, non-interference, is bound under
   `tests/` against the public `wrap_text` boundary. The other scenarios read
   the crate-private capture; they are bound in-crate only if `EP-M0` shows
@@ -501,6 +631,36 @@ estimates here start from its actual figures, not its budgets.
   helpers, no crate). Rationale: design §13.7's comparator is the bare form,
   and without T2 the comparison cannot say what the field contract itself adds.
   Date/Author: 2026-12-24; needs `OD-4`.
+- D12. Decision: the proposed attribute is shown by a non-functioning mockup
+  for all three boundaries, written as a patch over commit T4 and recorded as
+  fenced text in the 2.2.3 note. The patch is applied only in a scratch
+  checkout, to count its lines, and is never built or pushed. Rationale: the
+  owner's direction on `OD-7`; a patch over the real code keeps the mockup
+  honest about what it changes and makes its size a measured number. Rejected:
+  building the ADR 0010 prototype (a different plan, and it delays `G1`); and a
+  mockup on an invented example, which would not be "the same code".
+  Date/Author: 2026-12-24, owner direction.
+- D13. Decision: the benchmark compares the arms on adoption friction,
+  observability, and maintenance burden, by the protocol in
+  `Benchmark protocol`. The headline comparison is the conventions arm against
+  the undecorated baseline and against the mockup; the bare and
+  documented-fields arms are reported beside them. Rationale: the owner's
+  direction; these three are what an adopter pays and gets, which build time
+  alone does not show. Date/Author: 2026-12-24, owner direction.
+- D14. Decision: the exit-register contract accepts a bound gate task in
+  either completion state, and no gate-decision register, new contract module,
+  or new ADR is added. A `G1` decision is recorded in the 2.2.3 note and by
+  completing roadmap task 2.2.3. The numeric binding stays, because ADR 0003's
+  gate table states task numbers and the roadmap calls its numbers stable
+  identifiers; a renumbering that strands a gate is a failure worth detecting.
+  Rationale: the owner's direction to align with `mapsplice` and to drop
+  constraints without value. The unticked rule names no failure it prevents,
+  and the register that revision 2 proposed existed only to work around it.
+  Rejected: a `mapsplice export` step in the gates, which would add a pinned
+  tool to continuous integration to detect a grammar error that the next
+  `mapsplice` edit already reports; and merging the three roadmap readers into
+  one, which is a refactor with no failing case behind it. Date/Author:
+  2026-12-24, owner direction.
 
 ## Outcomes & retrospective
 
@@ -632,10 +792,13 @@ review and two ADRs that the plan had not counted. The published spike is 1,102
 insertions and 34 deletions over 8 files, of which 354 lines are the capture
 subscriber that this plan reuses. The estimates in `Tolerances` assume about
 1,000 new upstream code lines (about 60 for T1, 60 for T2, 800 for T3's tests,
-properties, snapshot, and annotations, and 70 for T4) against a limit of 1,200,
-and about 780 Statelet documentation lines (two notes of roughly the 2.2.1
-note's 216 lines, ADR 0011, one addendum, and guide updates) against a limit of
-950.
+properties, snapshot, and annotations, and 70 for T4) against a limit of 1,200.
+In Statelet they assume about 60 code lines for the contract change against a
+limit of 150, and about 800 documentation lines against a limit of 950: the
+2.2.2 note at roughly the 2.2.1 note's 216 lines, the 2.2.3 note at roughly
+twice that because it carries the mockup and the benchmark, one addendum, and
+guide updates. Revision 3 removed a planned ADR and a contract module, and
+added the mockup and benchmark text.
 
 ### Documentation and skills to consult
 
@@ -689,8 +852,10 @@ Requirements derived from them:
 
 Gaps observed:
 
-- `GAP-tick`: the exit-register contract cannot represent a decided gate.
-- `GAP-protocol`: no measurement protocol exists for the Phase 2 arms.
+- `GAP-tick`: the exit-register contract rejects a completed gate task, which
+  is the edit `mapsplice complete` makes.
+- `GAP-protocol`: no benchmark protocol exists for the Phase 2 arms.
+- `GAP-mockup`: nothing shows the proposed attribute on the code under study.
 - `GAP-221-closure`: the 2.2.1 tick is unpublished.
 - `GAP-comparator`: no commit holds the bare form design §13.7 names.
 
@@ -701,9 +866,9 @@ roadmap 2.2.2 -> REQ-continuation, REQ-ordinary-rust -> EP-M1, EP-M2 -> spike te
 design 13.7 -> GAP-comparator, REQ-three-arm -> EP-M1 (T2) -> the bare-arm snapshot
 roadmap 2.2.2, ADR 0004 S2 -> REQ-note-222 -> EP-M4 -> committed_state_name_notes_are_usable
 ADR 0009 -> REQ-unmerged -> EP-M0, EP-M3, EP-M4 -> the addendum; gh api commit checks
-roadmap 2.2.3, design 12 -> REQ-measure, GAP-protocol -> EP-M3 -> retained samples
-roadmap 2.2.3, design 11.2 -> REQ-three-arm -> EP-M6 -> the 2.2.3 note's comparison
-roadmap 2.2.3, ADR 0003 G1 -> REQ-exit, GAP-tick -> EP-M5, EP-M6 -> gate-decision tests
+roadmap 2.2.3, design 12 -> REQ-measure, GAP-protocol -> EP-M3, EP-M6 -> samples; benchmark table
+roadmap 2.2.3, design 11.2 -> REQ-three-arm, GAP-mockup -> EP-M6 -> the 2.2.3 note's comparison
+roadmap 2.2.3, ADR 0003 G1 -> REQ-exit, GAP-tick -> EP-M5, EP-M6 -> gate-binding tests; the note
 roadmap 2.2.2 Requires 2.2.1 -> GAP-221-closure -> OD-6, EP-M0 -> roadmap line 2.2.1
 ```
 
@@ -727,9 +892,9 @@ label. For `update_span_state`, `r` is determined by the returned
 `SpanStateUpdate` variant, so `O` factors through a projection `P` from
 variants to labels.
 
-For the Statelet contract, model each gate `g` in `{G1, G2, G3}` with a bound
-roadmap task, a boolean `ticked(g)`, and an optional decision `d(g)` drawn from
-a per-gate vocabulary, with a cited record file.
+For the Statelet contract, model each gate `g` in `{G1, G2, G3}` with the
+roadmap task number ADR 0003 binds it to, and the roadmap as the set of task
+lines `mapsplice` recognizes, each with a number and a completion state.
 
 ### Invariants and lemmas
 
@@ -754,9 +919,8 @@ a per-gate vocabulary, with a cited record file.
   invocations is unchanged.
 - `INV-identity`: the captured observation sequence is byte-identical between
   T3 and T4, with no test file changed between S4′ and T4.
-- `INV-gate-decided`: for every gate, `ticked(g)` holds if and only if `d(g)`
-  is recorded; `d(g)` is a member of `g`'s vocabulary; and the cited record
-  exists and contains the decision string. Closes `GAP-tick`.
+- `INV-gate-bound`: for every gate, the roadmap holds exactly one task line
+  with the bound number, in either completion state. Closes `GAP-tick`.
 
 One structural fact is recorded, not claimed as an invariant.
 `update_span_state` and `reopen_pending_span` each have exactly one call site,
@@ -846,19 +1010,26 @@ no parent, so those tests assert no parent.
   or truncated snapshot cannot pass. T2 has its own small snapshot of the bare
   form, replaced at T3; that replacement is the red-to-green step of T3, not an
   identity claim.
-- Obligation: `INV-gate-decided`. Method: an `rstest` table over the four
-  combinations of ticked and decided for a gate, plus rejection cases for an
-  unknown gate, a duplicate row, a decision outside the vocabulary, a row for a
-  gate with no vocabulary, a missing record file, and a record that lacks the
-  decision string; `pretty_assertions` for the parsed register. Rationale: the
-  rule is a finite truth table. Artefact:
-  `tests/v0_1_exit_register_contract/decisions.rs` and its cases. Evidence: the
-  ticked-and-decided case fails before the change (the contract rejects any
-  tick) and passes after; the live-document test stays green throughout.
-  Non-vacuity: the ticked-without-decision and decided-without-tick rows must
-  each fail. The ticked-without-decision case keeps the existing message
-  verbatim, so `gate_bindings_reject_ticked_roadmap_task` and the
-  prefix-renumber test pass unedited.
+- Obligation: `INV-gate-bound`. Method: `rstest` cases over fixture roadmaps.
+  Accepted: the bound task open; the bound task completed; and the bound task
+  completed with a done marker appended to its title, as
+  `mapsplice complete --suffix` writes it. Rejected: the bound task absent, and
+  the bound task renumbered. Rationale: the rule is a small finite table.
+  Artefact: `tests/v0_1_exit_register_contract.rs` and `support.rs`. Evidence:
+  the completed-task case fails before the change, because the contract rejects
+  any completed gate task, and passes after; the live-document test stays green
+  throughout. The existing test `gate_bindings_reject_ticked_roadmap_task`
+  asserts the rule being removed, so it is replaced by the acceptance case;
+  this is a deliberate change of an expectation in Statelet, not an edit made
+  to obtain a pass. Non-vacuity: the absent and renumbered cases must still
+  fail, each for its own message.
+- Obligation: the three roadmap readers agree with `mapsplice`. Method: a
+  one-off audit in `EP-M5`, not a test. For the live roadmap, compare the task
+  numbers and completion states each reader recognizes with
+  `mapsplice export docs/roadmap.md`, and repeat on a scratch copy in which one
+  gate task has been completed with a suffix. Record the comparison in
+  `Artefacts and notes`. A reader is changed only if it disagrees. Rationale: a
+  standing test would need `mapsplice` in continuous integration (`D14`).
 
 Coverage summary against the test brief. Happy paths: each boundary's ordinary
 return paths and the decided-and-ticked gate. Unhappy paths: the gate rejection
@@ -880,9 +1051,9 @@ Verus lemma would restate the definition. The remaining upstream obligations
 relate string processing to what a `tracing` subscriber observes; `tracing`
 dispatches through atomics and thread-locals, which Kani sequentializes and
 Verus does not model, so a proof would cover a model of the code, not the claim.
-`INV-gate-decided` is a finite truth table over documents, with no unbounded
-domain. The design review examined this decision independently and agreed that
-no pure kernel in scope merits either tool.
+`INV-gate-bound` is a finite table over documents, with no unbounded domain.
+The design review examined this decision independently and agreed that no pure
+kernel in scope merits either tool.
 
 Stronger methods would add an unbounded guarantee only where a pure decision
 kernel exists. Revisit the decision, and return to this section before writing
@@ -927,6 +1098,95 @@ Feature: Continuation handling reports its transition boundaries
 For Statelet, no feature file is proposed for `EP-M5`: the contract's existing
 tests are `rstest` cases over documents, and the rule is a truth table with no
 user-facing workflow.
+
+## Benchmark protocol
+
+The benchmark answers one question for the `G1` decision: what does an adopter
+pay, and what do they get, for each way of marking these boundaries? It has
+five columns. B is the undecorated base. P is the bare plain-`tracing` commit
+T2. F is the documented-fields commit T3. C is the conventions commit T4. M is
+the mockup, a patch over T4 (`D12`). The headline reading is C against B and C
+against M; P and F show where C's cost and benefit come from.
+
+Every cell is either *observed*, with the command that produced it recorded
+beside the table, or *predicted*, and marked so. Every M cell is predicted
+except its line counts, which are observed by applying the patch in a scratch
+checkout and running `git diff --numstat`. The subject is the three
+continuation boundaries only.
+
+Adoption friction is the cost of going from B to the arm:
+
+| Measure                        | How it is read                                                    |
+| ------------------------------ | ----------------------------------------------------------------- |
+| Production lines changed       | `git diff --numstat <base> <arm>` over the three production files |
+| Annotation lines per boundary  | Attribute lines plus `record` lines, counted by a recorded `grep` |
+| Handwritten `record` sites     | `git grep -c 'record(' <arm>` over the three files                |
+| Local helpers written          | Each `impl` and function added for labels, listed by name         |
+| Packages added to `Cargo.lock` | Package count difference between `<base>` and `<arm>`             |
+| Concepts an adopter must know  | Count of ticked rows in the fixed checklist below                 |
+| Failed gate runs before green  | Read from the `EP-M1` and `EP-M2` logs; not available for M       |
+
+*Table 3: Adoption-friction measures.*
+
+The concept checklist is fixed now so that it cannot be tuned to an arm: the
+`instrument` attribute; `skip_all`; the `fields(...)` syntax; an empty field
+with a late `record`; dotted field names; braced constant field names; the
+`StateName` trait; the `statelet::fields` constants; the `transition`
+attribute's argument grammar; and an outcome projection function.
+
+Observability is what a reader of the trace can answer. The same deterministic
+document is wrapped under the capture subscriber for each compiled arm, and
+under upstream's existing formatted-event capture for B. Each question is scored
+`yes`, `partly`, or `no`, with the captured line that justifies the score:
+
+1. Which boundary handled this continuation line?
+2. Which mode did the pending prefix hold on entry?
+3. What did the boundary decide: keep buffering, split, flush, or emit
+   verbatim?
+4. Did the mode change during the call, and to what?
+5. Why was verbatim mode selected?
+6. Which source line was involved?
+7. Can every transition record be selected by one field-name predicate, with
+   no knowledge of function names?
+8. Does a call that makes no decision, such as an empty chunk, still leave a
+   record?
+
+Three counts accompany the scores: the number of distinct spellings of the mode
+key in the captured output; the share of boundary return paths whose outcome is
+visible; and the number of fields per transition record. For M, observability
+is predicted to equal C exactly, because ADR 0010 requires a byte-identical
+capture; the note states that as a prediction and as a finding in its own
+right, since it means the attribute adds no observability.
+
+Maintenance burden is the cost of living with the arm. Six change scenarios are
+applied to each compiled arm as throwaway edits in a scratch checkout, and by
+inspection of the patch for M:
+
+1. Add a fourth `ContinuationMode` variant.
+2. Add a return path to `update_span_state`.
+3. Rename the function `reopen_pending_span`.
+4. Statelet renames the `transition.outcome` field.
+5. Annotate a fourth boundary, `apply_span_update`.
+6. Remove the annotations and return to B.
+
+For each scenario the table records the number of places that must be edited
+and, for the places a maintainer could forget, how each omission surfaces: as a
+compiler error, as a test failure, or not at all. An omission that surfaces
+nowhere is the cost that matters most, because it is how a trace drifts from
+the code. Two static counts are added: string literals that name a field or an
+outcome in production code, and the lines each boundary function has left
+before the 70-line lint limit.
+
+Build time and artefact size are reported beside these as roadmap 2.2.3
+requires, for B, F, and C, by the method of `D8`. They are not available for M.
+
+A mockup shows benefits and hides costs. The note therefore lists, on M's side
+and as unmeasured, never as zero: the build cost of a procedural macro and its
+dependencies; the quality of its error messages; the effort of reading an
+expansion when a trace is wrong; editor support for expressions inside
+attribute arguments; and the standing cost to Statelet of maintaining a macro
+crate. The note also states which of M's predicted gains depend on syntax that
+design §6 does not yet define.
 
 ## Plan of work
 
@@ -1030,6 +1290,11 @@ between two arms at or below the range of the same-code control is "not
 distinguishable"; nothing is measured against the §11.7 macro budget, which
 belongs to Phase 4.
 
+With the commits frozen, fill the observed cells of `Benchmark protocol` for B,
+P, F, and C: run each recorded command, capture the deterministic document
+under each arm, and apply the six change scenarios in a scratch checkout,
+discarding each edit after counting. Nothing from this step is pushed.
+
 ### `EP-M4` the 2.2.2 validation note
 
 Assigned: `REQ-note-222`. In Statelet, create
@@ -1054,66 +1319,63 @@ defensive exit's unreachability a sign that the boundary was drawn in the wrong
 place?
 
 Update `docs/contents.md` and add one sentence to `docs/design.md` §12 pointing
-at the note. Verify each cited SHA through `gh api`. Tick roadmap 2.2.2 once
-the gates pass and the 2.2.1 tick is on `main` or beneath this branch. This is
-the first implementation pull request.
+at the note. Verify each cited SHA through `gh api`. Complete roadmap 2.2.2 with
+`mapsplice complete` once the gates pass and the 2.2.1 completion is on `main`
+or beneath this branch. `EP-M5` must be on `main` or beneath this branch only
+for 2.2.3; completing 2.2.2 does not touch a gate task. This is the first
+implementation pull request.
 
-### `EP-M5` the exit-register contract represents a decided gate
+### `EP-M5` the roadmap contract aligns with `mapsplice`
 
-Assigned: `GAP-tick`, `INV-gate-decided`, `D6`. This milestone depends on
-nothing upstream and may land before `EP-M1`. Red: in a new file
-`tests/v0_1_exit_register_contract/decisions.rs`, with its cases beside it, add
-the truth-table tests against fixture documents; the ticked-and-decided case
-fails because the contract rejects every tick. Green: give the module its own
-reader for a gate-decision register delimited by
-`<!-- gate-decisions:begin -->` and `<!-- gate-decisions:end -->`, with four
-columns (`Gate`, `Roadmap task`, `Decision`, `Record`) so that it cannot be
-mistaken for the three-cell gate table; an empty register is valid. Move
-`check_gate_tasks` into the module and change it so that a gate's task must be
-unticked when the gate has no row, keeping the existing message verbatim, and
-ticked when it has one. The vocabulary for `G1` is as `OD-8` directs; `G2` and
-`G3` have none yet, so a row for either is rejected until the task that decides
-it defines one. The record check reads the cited path at run time through the
-`cap-std` dev-dependency already present and requires the decision string to
-appear in it.
+Assigned: `GAP-tick`, `INV-gate-bound`, `D14`. This milestone depends on
+nothing upstream and may land before `EP-M1`. Red: replace
+`gate_bindings_reject_ticked_roadmap_task` with a case asserting that a
+completed gate task is accepted, and add the case with a done marker; both fail
+because `check_gate_tasks` requires an open checkbox. Green: change
+`check_gate_tasks` to accept `- [ ]` or `- [x]` before the bound number,
+followed by a literal dot and space, which is how `mapsplice` recognizes a
+task. Reword its message to say the task is absent and to name the repair:
+restore the task, or update ADR 0003's gate table if the roadmap was
+renumbered. Update the doc comment that says each gate resolves to a "live,
+unticked" task. `support.rs` must not grow.
 
-Under `OD-8`'s recommended record, add ADR 0011, "Record gate decisions in the
-v0.1 exit register", holding the empty register and stating: rows are appended
-as gates are decided; a `Stop` decision at `G1` selects exit E1 without `G2`
-being reached; and a `Continue` decision selects no exit. Add the
-`Amended by ADR-0011` banner and an `## Amendments` section to ADR 0003,
-preserving its text. Update `docs/developers-guide.md` under "V0.1
-exit-register contract" (the new module, its reuse policy, and that a bound
-task is unticked only until its gate is decided), the stale doc comment on the
-gate-binding test, `docs/contents.md`, and `docs/design.md` §11.1's pointer to
-ADR 0003. With no rows and no ticks, the live suite stays green. This is the
+Then run the reader audit of `Verification plan` and record it. Update
+`docs/developers-guide.md` under "V0.1 exit-register contract": a bound task
+may be open or completed, the binding stays numeric and why, and roadmap
+completion is made with `mapsplice complete`. Correct the footnote exception in
+`docs/documentation-style-guide.md`, after confirming with the scratch check in
+`Concrete steps` that the `mapsplice` in use accepts footnotes; if it does not,
+leave the exception and record why. No ADR is added or amended. This is the
 second implementation pull request.
 
-### `EP-M6` the Phase 2 exit decision and closure
+### `EP-M6` the mockup, the benchmark, and the Phase 2 exit decision
 
-Assigned: `REQ-three-arm`, `REQ-exit`. Prepare
-`docs/validation-notes/2.2.3-phase-2-exit.md`, unmarked (`D7`). It holds: the
-arms and their SHAs; a comparison table drawn from both notes (boilerplate,
-diagnostics, tracing fields, identifier pressure) across the original, the bare
-form, the documented fields, and the conventions; the `EP-M3` measurements with
-the same-code control; the design §13.7 test stated as a question (do
-`StateName`, the field constants, and local helpers add more than a little over
-plain `#[tracing::instrument]`?) with the evidence for and against; the status
-of ADR 0010's prototype (not built; its continuation run remains owed if the
-decision is to continue); the implementer's recommendation, labelled as such;
-and a `Decision` section left for the owner. Present it and stop for `OD-9`. If
-no answer comes, stop here; nothing is opened as a pull request.
+Assigned: `REQ-three-arm`, `REQ-exit`, `GAP-mockup`, `D12`, `D13`. Write the
+mockup as a patch over T4 covering all three boundaries. Apply it in a scratch
+checkout only, record `git diff --numstat`, and discard the checkout; do not
+build it. Fill M's column of `Benchmark protocol`, marking each predicted cell.
 
-Once the owner decides, record the decision string and the readings in the
-note, append the `G1` row to the register, and tick roadmap 2.2.3, all in one
-commit. Update `docs/design.md` §12 (the deferral sentence becomes a pointer to
-the result), `docs/users-guide.md` (the sentence that says the real integration
-baseline "starts at roadmap task 2.2.1" states where the result is, using no
-new fenced block), `docs/validation-notes/README.md` and
-`docs/repository-layout.md` (each says every note declares a marker; add that a
-gate-decision note is unmarked and is bound by the gate-decision register), and
-`docs/contents.md`. If the decision is `Stop: E1 ship nothing`, do not edit the
-later roadmap phases; record that roadmap 3.1.1's "unless 2.2.3 chose 'ship
+Prepare `docs/validation-notes/2.2.3-phase-2-exit.md`, unmarked (`D7`). It
+holds: the arms and their SHAs; the three forms of each boundary, with the
+mockup blocks labelled; the benchmark tables with the command behind every
+observed cell; the costs the mockup cannot show; the build-time and size
+samples with the same-code control; the design §13.7 test stated as a question
+(do `StateName`, the field constants, and local helpers add more than a little
+over plain `#[tracing::instrument]`?) with the evidence for and against; the
+status of ADR 0010's prototype (not built; its continuation run remains owed if
+the decision is to continue); the implementer's recommendation, labelled as
+such; and a `Decision` section left for the owner. Present it and stop for
+`OD-9`. If no answer comes, stop here; nothing is opened as a pull request.
+
+Once the owner decides, record the decision string and the readings in the note
+and complete roadmap 2.2.3 with `mapsplice complete`, in one commit. Update
+`docs/design.md` §12 (the deferral sentence becomes a pointer to the result),
+`docs/users-guide.md` (the sentence that says the real integration baseline
+"starts at roadmap task 2.2.1" states where the result is, using no new fenced
+block), `docs/validation-notes/README.md` and `docs/repository-layout.md` (each
+says every note declares a marker; add that a gate-decision note is unmarked),
+and `docs/contents.md`. If the decision is `Stop: E1 ship nothing`, do not edit
+the later roadmap phases; record that roadmap 3.1.1's "unless 2.2.3 chose 'ship
 nothing'" clause now applies and leave restructuring to the owner. This is the
 third implementation pull request.
 
@@ -1146,16 +1408,17 @@ third implementation pull request.
   `make nixie` pass; `gh api` echoes each SHA. Recovery: revert the
   documentation commits; if a SHA is unreachable, stop and restore reachability
   through the owner before merging.
-- `EP-M5`: the contract accepts a decided gate and the live suite is green with
-  no gate decided. Closes `GAP-tick`. Evidence: red then green for the new
-  cases; the existing rejection tests pass unedited. Conformance: ADR 0003's
-  text preserved; one new ADR. Recovery: revert the commit; the roadmap is
-  untouched. Compatibility: none; the contract is a private test surface and
-  its callers change together.
-- `EP-M6`: the decision is on the record and roadmap 2.2.3 is ticked.
-  Discharges `REQ-three-arm` and `REQ-exit`. Evidence: the note, the register
-  row, the full gates. Recovery: revert the closing commit; the row and the
-  tick leave together, restoring the `EP-M5` plateau.
+- `EP-M5`: the contract accepts a completed gate task and the live suite is
+  green with every gate task still open. Closes `GAP-tick`. Evidence: red then
+  green for the acceptance cases; the absent and renumbered rejections still
+  pass; the reader audit. Conformance: no ADR changed. Recovery: revert the
+  commit; the roadmap is untouched. Compatibility: none; the contract is a
+  private test surface.
+- `EP-M6`: the mockup, the benchmark, and the decision are on the record and
+  roadmap 2.2.3 is completed. Discharges `REQ-three-arm` and `REQ-exit`; closes
+  `GAP-mockup` and `GAP-protocol`. Evidence: the note, with a command behind
+  every observed cell; the full gates. Recovery: revert the closing commit; the
+  note's decision and the completion leave together.
 
 ## Concrete steps
 
@@ -1178,11 +1441,28 @@ Stage new Markdown files before `make markdownlint`; the spelling gate skips
 untracked files. Focused Statelet commands:
 
 ```plaintext
-Red (EP-M5):   cargo nextest run --test v0_1_exit_register_contract -E 'test(decision)'
-               -> the ticked-and-decided case fails: the contract rejects a ticked gate task
-Green (EP-M5): the same command -> all decision cases pass
+Red (EP-M5):   cargo nextest run --test v0_1_exit_register_contract -E 'test(gate_bindings)'
+               -> the completed-task cases fail: the contract requires an open checkbox
+Green (EP-M5): the same command -> all gate-binding cases pass
 Note (EP-M4):  cargo nextest run --test state_name_consumption_contract \
                -E 'test(=committed_state_name_notes_are_usable)' -> pass
+```
+
+Roadmap completion, previewed before it is applied. The environment variable
+makes the preview safe even if a configuration file enables in-place writes:
+
+```bash
+MAPSPLICE_IN_PLACE=false mapsplice complete docs/roadmap.md 2.2.2 > /tmp/roadmap-preview.md
+diff -u docs/roadmap.md /tmp/roadmap-preview.md    # expect one line: the marker
+mapsplice --in-place complete docs/roadmap.md 2.2.2
+MAPSPLICE_IN_PLACE=false mapsplice export docs/roadmap.md > /dev/null && echo parses
+```
+
+The footnote check for `EP-M5`, in a scratch directory:
+
+```bash
+printf '%s\n' '## 1. P' '' '### 1.1. S' '' '- [ ] 1.1.1. Task.[^1]' '' '[^1]: Ref.' > fn.md
+MAPSPLICE_IN_PLACE=false mapsplice complete fn.md 1.1.1 > /dev/null && echo accepted
 ```
 
 Upstream gates, from the scratch clone of `leynos/mdtablefix`, at the base, at
@@ -1240,6 +1520,14 @@ metadata; the note says so. On this host the timing is confounded by compile
 admission and the shared cache, and `RUSTC_WRAPPER` must not be unset; that is
 why `OD-5` recommends a hosted runner.
 
+Mockup size for `EP-M6`, in a scratch checkout of T4 that is deleted afterwards
+and never built:
+
+```bash
+git apply /tmp/mockup.patch
+git diff --numstat -- src/wrap
+```
+
 ## Validation and acceptance
 
 Task 2.2.2 is done when all of these hold:
@@ -1258,13 +1546,17 @@ Task 2.2.2 is done when all of these hold:
 
 Task 2.2.3 is done when all of these hold:
 
-- Every measurement sample is in the note, with the same-code control and the
-  environment, reported under the rule fixed in `EP-M3`.
-- The new contract cases went red then green, the existing rejection tests
-  pass unedited, and `make test` passes both with no gate decided and with `G1`
-  decided.
-- The owner's decision is recorded in the note and in the register, and
-  roadmap 2.2.3 is ticked in the same commit.
+- Every build-time and size sample is in the note, with the same-code control
+  and the environment, reported under the rule fixed in `EP-M3`.
+- The mockup covers all three boundaries, every mockup block is labelled, and
+  no mockup text exists as source on any branch.
+- Every benchmark cell is observed with its command recorded, or marked
+  predicted; the costs the mockup cannot show are listed.
+- The completed-task cases went red then green, the absent and renumbered
+  rejections still pass, and `make test` passes both with every gate task open
+  and with task 2.2.3 completed.
+- The owner's decision is recorded in the note, and roadmap 2.2.3 is completed
+  in the same commit by `mapsplice complete`, whose diff is one line.
 
 Quality criteria: tests as above; verification obligations discharged as
 listed, none by proof; lint and type checks clean with no new `#[expect]`
@@ -1360,12 +1652,10 @@ module documentation says so. It remains test-only and is not a utility shared
 between crates; roadmap task 6.3.1 owns that extraction. The spike's only new
 dependency is `statelet`, by Git revision, arriving with S3′.
 
-In Statelet, `tests/v0_1_exit_register_contract/decisions.rs` owns the
-gate-decision register reader and the tick-decision rule, including
-`check_gate_tasks`. It is a private test-support module of that one contract;
-the other contracts do not call it, it does not reuse `support.rs`'s
-`parse_register`, and it is not a general Markdown-table utility. The
-developers' guide records that scope. Statelet gains no dependency.
+In Statelet, `check_gate_tasks` in
+`tests/v0_1_exit_register_contract/support.rs` changes its acceptance rule and
+its message; no item is added, moved, or exported. Statelet gains no dependency.
+`mapsplice` is used by hand to edit the roadmap and is not added to any gate.
 
 ## Revision note
 
@@ -1393,3 +1683,16 @@ developers' guide records that scope. Statelet gains no dependency.
   corrected. The API, the boundary set, and the formal verification decision
   did not change. The milestone order changed: publication now precedes the
   2.2.2 note, and the contract change may land first.
+- 2026-12-24 (revision 3): owner answers applied. The owner accepted the
+  recommended options for `OD-1` to `OD-8` and gave three directions. First,
+  the roadmap validation machinery must align with `leynos/mapsplice` and carry
+  no constraint without value: the planned gate-decision register, contract
+  module, and ADR 0011 were withdrawn, and `EP-M5` now removes the rule that
+  forbade completing a gate task (`D14`). Second, the proposed attribute is
+  illustrated by a non-functioning mockup on the same code: one boundary is
+  shown in this plan, and all three go in the 2.2.3 note (`D12`). Third, the
+  benchmark covers adoption friction, observability, and maintenance burden
+  against the undecorated baseline and the mockup, with build time and size
+  kept beside it (`D13`). Remaining work is smaller in Statelet and larger in
+  the 2.2.3 note; the upstream spike is unchanged. Implementation has not
+  started.
