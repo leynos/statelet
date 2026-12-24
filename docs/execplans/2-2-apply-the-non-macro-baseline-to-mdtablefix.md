@@ -47,8 +47,9 @@ apply_continuation_chunk event=continuation_line before=Normalize outcome=split
   reopen_pending_span event=span_reopened before=Normalize outcome=still_deferring
 ```
 
-The event and outcome labels above are provisional; `EP-M0` fixes them against
-the real return paths.
+The event and outcome labels above were provisional until `EP-M0` fixed them
+against the real return paths (`D15`); the three labels shown are the fixed
+ones.
 
 Task 2.2.3 then decides gate `G1` of the v0.1 exit register (ADR 0003): whether
 the `mdtablefix` baseline is strong enough to continue. It compares the
@@ -95,7 +96,7 @@ listings below show `update_span_state` from
 `src/wrap/continuation/span_state.rs`. The first is the code on `mdtablefix`
 `main` today. The second is the form the conventions arm (commit T4) is
 expected to take, following the published 2.2.1 spike. The third is the mockup.
-Labels are provisional until `EP-M0` fixes them.
+Labels were provisional until `EP-M0` fixed them (`D15`).
 
 The undecorated baseline (in all three listings the `OpenSpan` literal is
 condensed to one line; nothing else differs from the source):
@@ -485,7 +486,9 @@ estimates here start from its actual figures, not its budgets.
 - [x] (2026-12-24T20:10Z) Owner answered `OD-1` to `OD-8` with three
   directions; revision 3 applies them.
 - [x] (2026-12-24T18:55Z) Owner approved the plan for implementation.
-- [ ] `EP-M0` preflight, probes, the ADR 0009 addendum, and the 2.2.1 closure.
+- [x] (2026-12-24T21:10Z) `EP-M0` preflight, probes, the ADR 0009 addendum, and
+  the 2.2.1 closure. PR #250 merged as `5c7ef43`; S2 baseline gates green;
+  probes recorded in `Artefacts and notes`; `D15` fixes labels and row counts.
 - [ ] `EP-M1` plain-`tracing` arms on continuation handling (T1, T2, T3).
 - [ ] `EP-M2` Statelet conventions arm (S3′, S4′, T4).
 - [ ] `EP-M3` publication, the build measurement run (H), and the benchmark's
@@ -528,8 +531,8 @@ estimates here start from its actual figures, not its budgets.
 - Observation: `update_span_state` returning `Flush` does not flush. Its caller
   `apply_span_update` flushes only when the source broke the line or tail
   reflow is disallowed, and that caller is not a boundary. Impact: the outcome
-  label is provisional `ready_to_flush`, and `EP-M0` decides how the outer
-  boundary reports the final effect (`D3`).
+  label is `ready_to_flush` (`D15`), and `apply_span_update` reports the outer
+  boundary's effect as `flushed` or `kept_buffering` through `Span::current()`.
 - Observation: `update_span_state` changes the mode only on two of its paths:
   when a still-open chunk also closes and reopens a span (to `VerbatimFlush`),
   and when the span resolves (to the flush mode). The `ClosedAndReopened`
@@ -557,6 +560,47 @@ estimates here start from its actual figures, not its budgets.
   `workflow_dispatch` and several other events need the file on the default
   branch. Evidence: GitHub Docs, "Events that trigger workflows", read
   2026-12-24. Impact: the measurement workflow triggers on `push` (`EP-M3`).
+- Observation: the upstream `main` tip is still
+  `ab54c6116d3e2b3f90fc6bb565b4323c1ff6046d` and the four published SHAs
+  resolve in the scratch clone; `S2` is `596a0dc`, `S3` and `S4` descend from
+  it. The drift from the base to `main` touches 58 files, none under `src/wrap`,
+  `src/process`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`,
+  `Makefile`, or `test-macros`; outside `src/` and `tests/` it touches
+  `.concordat`, `.github/`, `AGENTS.md`, `docs/`, and `verus/lib.rs`. Evidence:
+  probe transcript (2026-12-24, 20:55 UTC). Impact: the base is reusable (`D1`).
+- Observation: `S3`'s Statelet pin `ea3fbbdfaac14f999d2f04a40af1da0c290ec898`
+  is reachable from GitHub and cached, and a cherry-pick of `S3` onto `S2`
+  passes `cargo check --all-targets --all-features` with `-D warnings`. The
+  resolved `tracing` is 0.1.44 and `tracing-attributes` 0.1.31. Evidence: probe
+  transcript. Impact: `AXIOM-attributes` holds and `EP-M2` can proceed.
+- Observation: the `ClosedAndReopened` arm of `update_span_state` is reachable
+  only when the pending prefix holds no open span (`open_fence_len: None`, the
+  tail-deferred shape): a chunk that closes nothing and opens a span still open
+  at its end splits at that opener. With a held fence of 1 or 2 the bounded
+  search found no `ClosedAndReopened` case. The `already_closed` return of
+  `reopen_pending_span` was not reached through the production arm by the same
+  search (2,313 `ClosedAndReopened` cases, all returning false). Evidence:
+  probe 2. Impact: `reopen_pending_span`'s `already_closed` row is driven
+  directly and marked defensive, like the no-pending exit.
+- Observation: the smallest test route under `src/wrap` to the capture
+  subscriber is a `#[cfg(test)]` re-export
+  `pub(crate) use buffer::transition_capture;` in `src/process/mod.rs`,
+  `pub(crate) mod transition_capture;` under `#[cfg(test)]` in
+  `src/process/buffer/mod.rs`, and its items widened to `pub(crate)`. No
+  production item changes visibility, because every widened item and the module
+  declaration sit under `#[cfg(test)]`. Evidence: probe 3. Impact: `EP-M1` T1
+  uses this route.
+- Observation: an in-crate `rstest-bdd` scenario compiles and passes under
+  `strict-compile-time-validation` when its fixture carries
+  `#[test_macros::allow_fixture_expansion_lints]` and the bindings
+  `include_str!` the feature file. Evidence: probe 4 (one scenario, 1 passed).
+  Impact: `D9`'s first two scenarios are bound in-crate (`D9` outcome).
+- Observation: the candidate measurement workflow passes `yamllint --strict`,
+  `actionlint`, `cv005-contracts check --repository .`, and the upstream
+  workflow-contract suites (134 + 6 + 4 + 21 + 7 + 39 passed) when staged. It
+  needs `setup-rust@0606ca899ce2995a0c4bc78e660e80832e6e8855` with
+  `install-mold: 'true'` and `use-sccache: false`, and asserts `RUSTC_WRAPPER`
+  is empty. Evidence: probe 5. Impact: `OD-5` (a) remains available for `EP-M3`.
 
 ## Decision log
 
@@ -590,7 +634,8 @@ estimates here start from its actual figures, not its budgets.
   boundary, but it may record the outer boundary's outcome through
   `Span::current()`, because it is where "kept buffering", "split", and
   "flushed" are finally known; `EP-M0` confirms that this needs no signature
-  change, or the note records the gap. Date/Author: 2026-12-24.
+  change, or the note records the gap. `EP-M0` probe 2 confirmed no signature
+  change is needed. Date/Author: 2026-12-24.
 - D4. Decision: no Verus proof and no Kani harness. Rationale and revisit
   triggers are in `Formal verification decision`. Date/Author: 2026-12-24.
 - D5. Decision: the `G1` vocabulary is the owner's, and the owner accepted
@@ -620,7 +665,12 @@ estimates here start from its actual figures, not its budgets.
   `rstest-bdd` 0.6 can bind a feature file from a `#[cfg(test)]` module under
   `strict-compile-time-validation`. The expected result is that they remain
   mapped `rstest` cases, as in 2.2.1 `D6`; either result is recorded here before
-  `EP-M1` proceeds. Date/Author: 2026-12-24.
+  `EP-M1` proceeds. Outcome (`EP-M0`, probe 4): the probe compiled and passed,
+  so the first two scenarios are bound in-crate under `src/wrap/` and the third
+  under `tests/`. Date/Author: 2026-12-24. Outcome (`EP-M0`, probe 4): the
+  in-crate scenario compiled and passed under `strict-compile-time-validation`,
+  so the first two scenarios are bound in-crate in `src/wrap` and the third is
+  bound under `tests/`.
 - D10. Decision: the Statelet work lands as three pull requests: the 2.2.2
   note (`EP-M4`); the contract change alone (`EP-M5`); and the decision with
   its note (`EP-M6`). `EP-M5` depends on nothing upstream and may land first.
@@ -663,6 +713,41 @@ estimates here start from its actual figures, not its budgets.
   `mapsplice` edit already reports; and merging the three roadmap readers into
   one, which is a refactor with no failing case behind it. Date/Author:
   2026-12-24, owner direction.
+- D15. Decision: the event and outcome labels and the `INV-presence` row counts
+  are fixed from the code and the `EP-M0` probes (probe 2) as follows. Events:
+  `apply_continuation_chunk` → `continuation_line`; `update_span_state` →
+  `chunk_joined`; `reopen_pending_span` → `span_reopened`. Outcome vocabularies:
+  `apply_continuation_chunk` → `emitted_verbatim`, `no_pending_prefix`,
+  `empty_chunk`, `kept_buffering`, `split`, `flushed`; `update_span_state` →
+  `still_open`, `closed_and_reopened`, `ready_to_flush`, projected from
+  `SpanStateUpdate` with the payload ignored; `reopen_pending_span` →
+  `already_closed`, `still_deferring`. `ready_to_flush` stays the inner label
+  because `Flush` does not itself flush; the outer boundary records `flushed`
+  only when `apply_span_update` flushes, and `kept_buffering` otherwise.
+  `apply_span_update` records the outer outcome through `Span::current()` with
+  no signature change, and the entry mode is read as an `Option` on
+  `apply_continuation_chunk` so the defensive exit leaves
+  `transition.state.before` unrecorded rather than inventing a mode.
+  `INV-presence` rows: 13 in total. `apply_continuation_chunk` has 8 rows: two
+  shapes of the width-triggered exit (`emitted_verbatim`), the defensive
+  no-pending exit (`no_pending_prefix`), the empty-chunk exit (`empty_chunk`),
+  `StillOpen` (`kept_buffering`), `ClosedAndReopened` with reopen false
+  (`split`), `Flush` that flushes (`flushed`), and `Flush` that does not
+  (`kept_buffering`). `update_span_state` has 3 rows (`still_open`,
+  `closed_and_reopened`, `ready_to_flush`) and `reopen_pending_span` has 2
+  (`already_closed` driven directly, `still_deferring`). The
+  `ClosedAndReopened` arm with reopen true has no row: probe 2 found 2,313
+  `ClosedAndReopened` chunks and every one returned false from
+  `reopen_pending_span`, because `split_reopen_span` reports an opener
+  `parse_open_code_span` found unclosed at the chunk's end. The branch is
+  recorded as a finding for the note, and `already_closed` is driven directly,
+  labelled defensive like the no-pending exit. The fall-through rows share one
+  `record` call in `apply_span_update` after the match, because the outcome is
+  known only there; deleting that call fails all fall-through rows together,
+  which is the non-vacuity limit recorded for this obligation. Rationale: the
+  labels are read from the return paths, and the values are recorded at span
+  creation before the body runs (`AXIOM-entry`). Date/Author: 2026-12-24,
+  implementer, from `EP-M0` evidence.
 
 ## Outcomes & retrospective
 
@@ -731,7 +816,9 @@ The upstream repository is `leynos/mdtablefix`. Identifiers, read on 2026-12-24
 | S4     | `d921e8c82b776023c12ea5f4ee94f06af61cd9c4` | Test hygiene                            |
 
 *Table 1: Upstream commits this plan cites. `EP-M0` re-reads `main` and every
-line count below and overwrites them here.*
+line count below and overwrites them here.* `EP-M0` re-read them on 2026-12-24
+at 20:55 UTC: `main` is still `ab54c61`, all four commits resolve, and every
+line count below still holds.
 
 Relocate any symbol with `git grep -n '<symbol>' <commit> -- src/wrap`.
 
@@ -970,14 +1057,24 @@ no parent, so those tests assert no parent.
   input. Non-vacuity: recording the label after the body runs must fail the
   mode-changing cases.
 - Obligation: `INV-presence`. Method: one `rstest` row per return path, with
-  the row count fixed by `EP-M0` from the code, asserting the full field set
-  and a record count of one with `googletest` matchers. T1 extends the capture
-  subscriber to count records per field, because a map keyed by field name
-  cannot show a double record. Rows include the empty-chunk exit, both shapes
-  of the width-triggered exit, and the defensive "no pending prefix" exit,
-  whose test first asserts that the prefix is absent. Non-vacuity: deleting any
-  one `record` call must fail exactly its row; adding a second record on one
-  path must fail the count.
+  the row count fixed by `EP-M0` from the code as 13 in `D15`, asserting the
+  full field set and a record count of one with `googletest` matchers. T1
+  extends the capture subscriber to count records per field, because a map
+  keyed by field name cannot show a double record. Rows include the empty-chunk
+  exit, both shapes of the width-triggered exit, the defensive "no pending
+  prefix" exit, whose test first asserts that the prefix is absent, the two
+  `Flush` effects (`flushed` when the source broke the line or tail reflow was
+  disallowed, `kept_buffering` otherwise), and the direct defensive drives of
+  `reopen_pending_span` (`already_closed`, which probe 2 could not reach through
+  `ClosedAndReopened`). `apply_span_update`'s own early return when
+  `pending_prefix` is `None` is unreachable: `apply_continuation_chunk` checked
+  the same field with no intervening mutation, so it has no row and the note
+  lists it with the unreachable exits. Non-vacuity: deleting any one `record`
+  call must fail exactly its row; adding a second record on one path must fail
+  the count. The fall-through outcomes are recorded at one `record` call in
+  `apply_span_update`, so deleting that call fails every fall-through row
+  together; that shared failure is recorded as the limit of this non-vacuity
+  check.
 - Obligation: `INV-vocabulary` and `INV-noninterference`. Method: `proptest`
   over documents built from a weighted alphabet of constructed lines (a
   prefixed opener, a continuation that keeps the span open, one that closes it
@@ -1072,10 +1169,9 @@ preservation check.
 Proposed feature file, on the spike only:
 `tests/features/continuation_transition_fields.feature`. The last scenario is
 observable through the public `wrap_text` function and is bound under `tests/`.
-The first two read the crate-private capture and are bound in-crate only if the
-`EP-M0` probe passes; otherwise they are the mapped `rstest` cases named in
-`Methods per obligation` (`D9`). They serve `REQ-continuation` and
-`REQ-note-222` in `EP-M1`.
+The first two read the crate-private capture and are bound in-crate; the
+`EP-M0` probe passed, so they are not mapped to `rstest` cases (`D9`). They
+serve `REQ-continuation` and `REQ-note-222` in `EP-M1`.
 
 ```gherkin
 Feature: Continuation handling reports its transition boundaries
@@ -1234,9 +1330,11 @@ Assigned: `REQ-continuation`, `REQ-ordinary-rust`, `GAP-comparator`,
 `INV-noninterference`, `INV-preservation`.
 
 T1 is test-only: it makes the capture subscriber reachable from `src/wrap`
-tests by the route `EP-M0` chose, adds per-field record counting and a
-`wrap_text` driver, updates the module documentation that says the helper is
-local to `src/process/buffer/`, and changes no expectation.
+tests by the route `EP-M0` chose (probe 3: a `#[cfg(test)]` re-export from
+`process::mod`, `pub(crate)` on the test-only module and its items), adds
+per-field record counting and a `wrap_text` driver, updates the module
+documentation that says the helper is local to `src/process/buffer/`, and
+changes no expectation.
 
 T2 is the bare arm (`D11`). Red: a small capture test and snapshot expecting a
 span per boundary with one `mode` field; it fails because no span exists. Green:
@@ -1247,8 +1345,8 @@ T3 is the documented-fields arm. Red: add
 `src/wrap/continuation_transition_tests.rs`, the property module, the
 classification test, the feature file with its bindings, and the sequence
 snapshot; the focused tests fail because the `transition.*` fields are absent.
-Green: replace the bare fields with the four dotted literal names, add one
-`Span::current().record` per return path, a local inherent `label` on
+Green: replace the bare fields with the four dotted literal names (`D15`), add
+one `Span::current().record` per return path, a local inherent `label` on
 `ContinuationMode`, and a local function projecting `SpanStateUpdate` to its
 outcome label. Refactor only if a lint requires it, within tolerance. Apply the
 negative controls of `Verification plan`, observe each fail, and revert each.
@@ -1619,6 +1717,158 @@ New spike commits, filled in as they are created:
 | H    | pending | Measurement workflow only                            |
 
 *Table 2: New spike commits.*
+
+### `EP-M0` probe transcripts
+
+All probes ran in the scratch clone `/tmp/mdtablefix-spike-22` on
+`statelet-2-2-continuation-baseline` at `596a0dc` with throwaway edits that
+were reverted; the tree was clean at `596a0dc` afterwards. Full diffs are in
+`/tmp/probe-ep-m0/` and are not committed.
+
+Prerequisites, 2026-12-24 20:55 UTC:
+
+```plaintext
+$ git -C /tmp/mdtablefix-spike-22 rev-parse HEAD origin/main
+596a0dc329a62eae8f0ce85764ad24632a51089e
+ab54c6116d3e2b3f90fc6bb565b4323c1ff6046d
+$ git cat-file -t 15463fb 596a0dc 134e9ad d921e8c   # all: commit
+$ git diff --stat 15463fb ab54c61 -- src/wrap src/process Cargo.toml Cargo.lock rust-toolchain.toml Makefile test-macros
+(empty)
+$ git diff --name-only 15463fb ab54c61 | wc -l
+58
+$ gh api repos/leynos/mdtablefix/commits/<each of the four>   # all resolved
+$ gh api repos/leynos/statelet/commits/ea3fbbdfaac14f999d2f04a40af1da0c290ec898
+ea3fbbdfaac1 Document the conventions-only usage pattern (2.1.3) (#217)
+$ grep -A1 'name = "tracing-attributes"' Cargo.lock
+name = "tracing-attributes"
+version = "0.1.31"
+```
+
+S2 baseline gates, before any change (`make check-fmt`, `make lint`,
+`make test`, `make verus`):
+
+```plaintext
+check-fmt: rc=0, 53 files left unchanged                     (/tmp/probe-ep-m0/s2-check-fmt.out)
+lint:      EXIT_STATUS=0 DURATION=549s                       (/tmp/lint-mdtablefix-spike-22-statelet-2-2-continuation-baseline.out)
+test:      EXIT_STATUS=0 DURATION=1091s, 72 suites, 3273 passed, 0 failed, 21 ignored
+           (/tmp/test-mdtablefix-spike-22-statelet-2-2-continuation-baseline.out)
+verus:     EXIT_STATUS=0, 234 verified, 0 errors             (/tmp/verus-mdtablefix-spike-22-statelet-2-2-continuation-baseline.out)
+```
+
+Statelet pin in S3:
+
+```plaintext
+statelet = { git = "https://github.com/leynos/statelet", rev = "ea3fbbdfaac14f999d2f04a40af1da0c290ec898" }
+$ git cherry-pick -x 134e9ad   # onto S2 in a throwaway branch
+$ cargo check --all-targets --all-features   # rc=0, Finished in 3m 15s (/tmp/probe-ep-m0/probe-s3-check.out)
+```
+
+Probe 1: `fields(...)` evaluation and borrowing, and the `Option` entry mode.
+Three `#[tracing::instrument(level = "trace", skip_all, fields(...))]`
+attributes were added to `apply_continuation_chunk`, `reopen_pending_span`, and
+`update_span_state`, with `transition.state.before` given as
+`state.pending_prefix.as_ref().map(|p| p.continuation_mode.label())` on the
+first and `pending.continuation_mode.label()` on the other two, plus an inherent
+`label` on `ContinuationMode`. `cargo check` passed (3m 08s,
+`/tmp/probe-ep-m0/probe1-check.out`), so the expressions evaluate at span
+creation, borrow `&mut PendingPrefix` cleanly, and the `Option` leaves the
+defensive exit unrecorded. Answer: yes to both.
+
+Probe 2: return paths, outcome vocabulary, and `Span::current()` recording. The
+three boundaries were instrumented with dotted `transition.*` names,
+`transition.outcome = tracing::field::Empty`, and one `Span::current().record`
+per return path; `apply_span_update` recorded the outer outcome through
+`Span::current()` with no signature change. The capture subscriber's spans were
+printed for direct drives of every return path. Key transcript
+(`/tmp/probe-ep-m0/probe2-runs4.out`, `probe2-closed-reopened.out`,
+`probe2-bruteforce-production.out`):
+
+```plaintext
+update_span_state case=still_open returned=StillOpen
+still_open update_span_state event=chunk_joined before=Normalize outcome=still_open
+update_span_state case=flush_word_tail returned=Flush
+flush_word_tail update_span_state event=chunk_joined before=Normalize outcome=ready_to_flush
+no_pending_prefix apply_continuation_chunk event=continuation_line before=<unrecorded> outcome=no_pending_prefix
+empty_chunk apply_continuation_chunk event=continuation_line before=Normalize outcome=empty_chunk
+verbatim_already apply_continuation_chunk event=continuation_line before=VerbatimFlush outcome=emitted_verbatim
+width_verbatim apply_continuation_chunk event=continuation_line before=Normalize outcome=emitted_verbatim
+normal_fallthrough apply_continuation_chunk event=continuation_line before=Normalize outcome=kept_buffering
+normal_fallthrough update_span_state event=chunk_joined before=Normalize outcome=still_open parent=Some(1)
+flush_hard_break apply_continuation_chunk event=continuation_line before=Normalize outcome=flushed
+flush_no_hard_break apply_continuation_chunk event=continuation_line before=Normalize outcome=kept_buffering
+reopen_already_closed reopen_pending_span event=span_reopened before=Normalize outcome=already_closed
+reopen_still_deferring reopen_pending_span event=span_reopened before=Normalize outcome=still_deferring
+split_outer apply_continuation_chunk event=continuation_line before=Normalize outcome=split
+split_outer update_span_state event=chunk_joined before=Normalize outcome=closed_and_reopened parent=Some(1)
+split_outer reopen_pending_span event=span_reopened before=Normalize outcome=still_deferring parent=Some(1)
+chunks=3905
+held=none closed_and_reopened=2313 reopen_true=0 reopen_false=2313
+held=one closed_and_reopened=0 reopen_true=0 reopen_false=0
+held=two closed_and_reopened=0 reopen_true=0 reopen_false=0
+```
+
+The `PROBE2` and `PROBE2PROD` prefixes (each followed by a space in the raw
+output) and the `parent=None` suffixes are elided above for width; the raw
+output is in the listed logs. The split case needs
+`pending.open_fence_len = None` (the tail-deferred shape) and the chunk
+`` "aaa `a" ``; with a held fence of 1 or 2 the bounded search over chunks of
+length up to 5 from the alphabet `a`, space, backtick, double backtick, and
+backslash found no `ClosedAndReopened` case. The brute force fed each
+`ClosedAndReopened` result to `reopen_pending_span` and never observed `true`
+from the production arm. Answer: `apply_continuation_chunk` has 8 rows and 6
+outcome labels, `update_span_state` 3 rows, `reopen_pending_span` 2 rows; 13
+rows in all (`D15`); `apply_span_update` records through `Span::current()` with
+no signature change.
+
+Probe 3: the smallest `#[cfg(test)]` route to the capture subscriber.
+`src/process/buffer/mod.rs` gained
+`#[cfg(test)] pub(crate) mod transition_capture;`, `src/process/mod.rs` gained
+`#[cfg(test)] pub(crate) use buffer::transition_capture;`, and
+`transition_capture.rs` items (`Via`, `CapturedValue`, `CapturedSpan` and its
+fields and methods, `CaptureSubscriber`, `capturing`) were widened from
+`pub(super)` to `pub(crate)`. A test in `src/wrap/continuation_tests.rs`
+imported `crate::process::transition_capture::capturing` and captured spans
+from direct drives and from `wrap_text`, which compiled and ran. `git diff`
+showed every change under `#[cfg(test)]` or inside the already test-only
+module, so no production item's visibility changed. Answer: this is the route,
+plus a `wrap_text` driver in `EP-M1` T1.
+
+Probe 4: an in-crate `rstest-bdd` scenario under
+`strict-compile-time-validation`. A throwaway `src/wrap/probe_bdd.rs` with
+`#[given]`, `#[when]`, `#[then]` step functions, a
+`src/wrap/probe_bdd_tests.rs` with `#[rstest::fixture]` and
+`#[scenario(path = "tests/features/....feature", name = ...)]`, and a feature
+file under `tests/features/` compiled and ran:
+
+```plaintext
+running 1 test
+test wrap::probe_bdd::tests::keeps_span_open ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1309 filtered out
+```
+
+The fixture needed `#[test_macros::allow_fixture_expansion_lints]` (otherwise
+`-D unused_braces` fails the macro expansion, as `tests/bdd_reporting.rs`
+documents) and the bindings `include_str!` the feature file so Cargo recompiles
+on a feature edit. Answer: yes; see `D9` outcome.
+
+Probe 5: the measurement workflow candidate. The candidate workflow
+(`/tmp/probe-ep-m0/measure-build.yml.probe`) uses
+`setup-rust@0606ca899ce2995a0c4bc78e660e80832e6e8855` with
+`install-mold: 'true'` and `use-sccache: false`, asserts `RUSTC_WRAPPER` is
+empty, checks out the base twice plus T3 and T4, and times alternating rebuild
+samples of the affected crates. Staged in the clone, it passed:
+
+```plaintext
+yamllint --strict: rc=0            (/tmp/probe-ep-m0/probe5-yamllint.out)
+actionlint: rc=0                   (/tmp/probe-ep-m0/probe5-actionlint.out)
+cv005-contracts check --repository .: rc=0   (/tmp/probe-ep-m0/probe5-cv005.out)
+workflow contracts: 134 + 6 + 4 + 21 + 7 + 39 passed, 0 failed
+(/tmp/probe-ep-m0/probe5-rust-workflow-tests.out)
+```
+
+Answer: it passes; it needs the pinned nightly from `rust-toolchain.toml`
+(installed by `setup-rust` reading the checkout) and `mold` via
+`install-mold: 'true'`.
 
 Probe transcripts, red and green evidence, negative-control transcripts, and
 measurement samples are added here as the milestones run.
