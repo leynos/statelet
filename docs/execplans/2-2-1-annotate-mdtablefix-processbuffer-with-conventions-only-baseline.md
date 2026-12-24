@@ -1332,7 +1332,9 @@ Owner action for `REQ-compare` and `REQ-field-form`: read
 whether the transition boundaries are easier to find than at the base, and (2)
 whether the braced field names read worse than the dotted ones. Expected
 result: two recorded answers, each yes or no, copied into the note before the
-roadmap tick. Either answer is acceptable evidence.
+roadmap tick. Either answer is acceptable evidence. Superseded by `D13`: the
+owner closed the task without the readings, and the note keeps them as
+`PENDING`.
 
 End state: Statelet gates green, note and ADR committed, roadmap ticked.
 Recovery: revert the Statelet commits; the spike is untouched by a revert. A
@@ -1424,8 +1426,9 @@ The task is done when all of the following hold:
   unfilled note and passes on the filled one, and `make check-fmt`, `make lint`,
   `make test`, `make markdownlint`, and `make nixie` exit 0.
 - The note cites 40-character SHAs that the GitHub API resolves, its five
-  prose sections are present, every `Findings against` question is answered,
-  and the owner's two readings are recorded.
+  prose sections are present, and every `Findings against` question is
+  answered. Superseded by `D13`: the owner's two readings were not supplied and
+  are recorded as `PENDING`.
 - Both sets of tolerances were measured and recorded in
   `Outcomes & retrospective`.
 - Roadmap 2.2.1 is ticked in the final commit, and not before. The owner's
