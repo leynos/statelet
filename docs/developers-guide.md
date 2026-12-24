@@ -289,6 +289,15 @@ and roadmap gates. Changes to design sections 11.1, 11.2, 13.6, or 13.7, or to
 roadmap tasks 2.2.3, 3.1.3, or 4.3.1, must update ADR 0003 and its test
 together when `make test` reports deliberate document drift.
 
+Each ADR 0003 gate binds a roadmap task by its number, and that task may be
+open or completed. The binding stays numeric because ADR 0003's gate table
+states task numbers and the roadmap calls its numbers stable identifiers, so a
+renumbering that strands a gate must fail loudly. A completed gate task is not
+a failure: a gate task is completed when its decision is recorded, and the
+contract reads the checklist mark `- [ ]` or `- [x]` before the number.
+Complete roadmap tasks with `mapsplice complete`, which writes the `- [x]` mark
+and keeps the task's number in place.
+
 The contract test keeps `googletest` and `pretty_assertions` test-only. It uses
 `googletest` for matcher-based assertions that identify the affected verdict
 combination, and `pretty_assertions` for readable diffs when parsed document

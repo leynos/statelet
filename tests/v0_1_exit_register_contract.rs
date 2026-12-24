@@ -99,7 +99,7 @@ fn dominance_rejects_a_reachable_dead_row() -> Result<(), String> {
     Ok(())
 }
 
-/// Resolves every ADR gate to its live, unticked roadmap task.
+/// Resolves every ADR gate to its named roadmap task, open or completed.
 #[test]
 fn gate_bindings_resolve() -> Result<(), String> {
     let rows = live_rows()?;
@@ -143,11 +143,32 @@ fn gate_bindings_reject_unknown_adr_gate_table_identifier() -> Result<(), String
     Ok(())
 }
 
-/// Rejects a roadmap task that has already been marked complete.
+/// Accepts a gate task completed with the plain tick `mapsplice` writes.
 #[test]
-fn gate_bindings_reject_ticked_roadmap_task() -> Result<(), String> {
-    let ticked_task = ROADMAP.replace("- [ ] 3.1.3.", "- [x] 3.1.3.");
-    assert_roadmap_task_is_rejected(&ticked_task)
+fn gate_bindings_accept_completed_roadmap_task() -> Result<(), String> {
+    assert_completed_gate_task_is_accepted(&ROADMAP.replace("- [ ] 3.1.3.", "- [x] 3.1.3."))
+}
+
+/// Accepts a gate task completed with a done suffix appended to its title.
+#[test]
+fn gate_bindings_accept_completed_roadmap_task_with_done_marker() -> Result<(), String> {
+    // `mapsplice complete --suffix "(done)"` wraps this long title onto the next
+    // line, so the fixture reproduces the wrapped form it actually writes.
+    assert_completed_gate_task_is_accepted(&ROADMAP.replace(
+        "- [ ] 3.1.3. Decide whether the runtime/conventions crate earns publication.",
+        "- [x] 3.1.3. Decide whether the runtime/conventions crate earns publication\n      \
+         (done).",
+    ))
+}
+
+/// Rejects a roadmap task that is missing altogether.
+#[test]
+fn gate_bindings_reject_absent_roadmap_task() -> Result<(), String> {
+    let absent_task = ROADMAP.replace(
+        "- [ ] 3.1.3. Decide whether the runtime/conventions crate earns publication.\n",
+        "",
+    );
+    assert_roadmap_task_is_rejected(&absent_task)
 }
 
 /// Rejects a prefix-only task match after the required task is renumbered.
@@ -157,14 +178,20 @@ fn gate_bindings_reject_a_roadmap_task_prefix() -> Result<(), String> {
     assert_roadmap_task_is_rejected(&renumbered_task)
 }
 
-/// Asserts that a changed G2 task is unavailable; for example, a ticked task fails.
+/// Asserts that a completed G2 task keeps its ADR 0003 gate binding.
+fn assert_completed_gate_task_is_accepted(roadmap: &str) -> Result<(), String> {
+    let rows = live_rows()?;
+    check_gate_bindings(&rows, ADR, roadmap)
+}
+
+/// Asserts that a changed G2 task is unavailable; for example, an absent task fails.
 fn assert_roadmap_task_is_rejected(roadmap: &str) -> Result<(), String> {
     let rows = live_rows()?;
     assert_eq!(
         check_gate_bindings(&rows, ADR, roadmap),
         Err(
-            "docs/roadmap.md: task 3.1.3 is absent or already ticked. Repair: retain the live, \
-             unticked gate named by ADR 0003."
+            "docs/roadmap.md: task 3.1.3 is absent. Repair: restore the task, or update ADR \
+             0003's gate table if the roadmap was renumbered."
                 .to_owned()
         )
     );

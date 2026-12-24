@@ -288,13 +288,13 @@ fn check_gate_tasks(adr: &str, roadmap: &str) -> Result<(), String> {
                  task {task}. Repair: restore the gate table binding."
             ));
         }
-        if !roadmap
-            .lines()
-            .any(|line| line.trim_start().starts_with(&format!("- [ ] {task}.")))
-        {
+        // `mapsplice` writes either mark before the number, so the contract accepts both.
+        let prefixes = [format!("- [ ] {task}. "), format!("- [x] {task}. ")];
+        let found = |line: &str| prefixes.iter().any(|p| line.trim_start().starts_with(p));
+        if !roadmap.lines().any(found) {
             return Err(format!(
-                "docs/roadmap.md: task {task} is absent or already ticked. Repair: retain the \
-                 live, unticked gate named by ADR 0003."
+                "docs/roadmap.md: task {task} is absent. Repair: restore the task, or update ADR \
+                 0003's gate table if the roadmap was renumbered."
             ));
         }
     }
