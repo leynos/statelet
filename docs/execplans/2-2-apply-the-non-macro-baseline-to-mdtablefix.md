@@ -5,8 +5,9 @@ This ExecPlan (execution plan) is a living document. The sections `Constraints`,
 `Outcomes & retrospective`, `Conformance basis`, and `Verification plan` must
 be kept up to date as work proceeds.
 
-Status: APPROVED WITH DIRECTED REVISIONS (revision 3 applies the owner's
-answers of 2026-12-24 to `OD-1` to `OD-8`; implementation not started)
+Status: APPROVED (2026-12-24), revision 3; implementation started. The owner
+approved the plan for implementation on 2026-12-24 after answering `OD-1` to
+`OD-8`; `OD-9` (the `G1` decision) remains the owner's at `EP-M6`.
 
 Branch: `2-2-apply-the-non-macro-baseline-to-mdtablefix`
 
@@ -483,6 +484,7 @@ estimates here start from its actual figures, not its budgets.
   applied (revision 2).
 - [x] (2026-12-24T20:10Z) Owner answered `OD-1` to `OD-8` with three
   directions; revision 3 applies them.
+- [x] (2026-12-24T18:55Z) Owner approved the plan for implementation.
 - [ ] `EP-M0` preflight, probes, the ADR 0009 addendum, and the 2.2.1 closure.
 - [ ] `EP-M1` plain-`tracing` arms on continuation handling (T1, T2, T3).
 - [ ] `EP-M2` Statelet conventions arm (S3′, S4′, T4).
