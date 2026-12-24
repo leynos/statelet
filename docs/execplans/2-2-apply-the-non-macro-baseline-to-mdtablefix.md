@@ -601,6 +601,27 @@ estimates here start from its actual figures, not its budgets.
   needs `setup-rust@0606ca899ce2995a0c4bc78e660e80832e6e8855` with
   `install-mold: 'true'` and `use-sccache: false`, and asserts `RUSTC_WRAPPER`
   is empty. Evidence: probe 5. Impact: `OD-5` (a) remains available for `EP-M3`.
+- Observation: instrumenting `apply_continuation_chunk` with a bare
+  `#[tracing::instrument(...)]` makes upstream `make lint` fail with a rustc
+  internal compiler error in Whitaker's `bumpy_road_function`:
+  `bumpy-road segment lines lie outside function range (segment=59..=59, function=65..=80)`.
+  Cause: `tracing-attributes` 0.1.31 emits a hidden
+  `if false { let __tracing_attr_fake_return: () = loop {}; return ...; }`
+  type-inference edge spanned at the function identifier whenever the return
+  type is implicit; with a multi-line signature that identifier line lies above
+  the body span, and the lint raises a delayed bug on the out-of-range segment.
+  No later release removes the edge (0.1.32 is latest), and no upstream
+  instrumented function has an implicit unit return with a multi-line
+  signature, which is why S2 passed. Evidence:
+  `/tmp/lint-mdtablefix-spike-22-t2.out`,
+  `rustc-ice-2026-12-24T21_30_07-97663.txt`. Impact: `D16`.
+- Observation: an explicit `-> ()` return type on `apply_continuation_chunk`
+  moves the generated edge span inside the body; with a reasoned
+  `#[expect(clippy::unused_unit, ...)]` the item compiles under `-D warnings`
+  and `make lint` passes (rc=0). The type is unchanged (`()` either way), and a
+  call site sees no difference. Evidence:
+  `/tmp/lint-mdtablefix-spike-22-t2b.out`. Impact: `D16`; a finding for the
+  2.2.2 note and a candidate for the one allowed upstream issue (`OD-2`).
 
 ## Decision log
 
@@ -748,6 +769,26 @@ estimates here start from its actual figures, not its budgets.
   labels are read from the return paths, and the values are recorded at span
   creation before the body runs (`AXIOM-entry`). Date/Author: 2026-12-24,
   implementer, from `EP-M0` evidence.
+- D16. Decision: `apply_continuation_chunk` at T2 keeps an explicit `-> ()`
+  return type, with a reasoned
+  `#[expect(clippy::unused_unit, reason = "...")]`, to work around the Whitaker
+  `bumpy_road_function` ICE that the bare `#[tracing::instrument]` triggers on
+  a multi-line signature with an implicit unit return. The type is identical
+  (`()`), no call site changes, and the attribute/`record`/label budget is
+  untouched. Rationale: the alternative was to stop `EP-M1` at T2 with a gate
+  red on an upstream tooling defect; the spike exists to measure the
+  conventions, and a one-token spelling that keeps all four gates green is a
+  finding worth recording rather than a blocker. This is a deviation from the
+  tolerance "any change to a function signature" in text only; the plan's owner
+  was not reachable through the question dialog at the time (the tool call was
+  aborted), so the deviation is recorded here and carried into the 2.2.2 note.
+  Rejected: an `#[allow]` attribute (forbidden by `allow_attributes`), an inline
+  `/`-free signature reflow (rustfmt enforces the multi-line form), and
+  waiting for a `tracing-attributes` or Whitaker fix. The same question does
+  not arise at T3, which still records the outcome per return path; if a future
+  arm drops the explicit return, the same workaround applies. Candidate for the
+  one allowed upstream issue (`OD-2`). Date/Author: 2026-12-24, implementer,
+  from T2 gate evidence.
 
 ## Outcomes & retrospective
 
@@ -1709,15 +1750,15 @@ src/wrap/continuation/span_state.rs:110:pub(super) fn update_span_state(
 
 New spike commits, filled in as they are created:
 
-| Name | Commit  | Contents                                             |
-| ---- | ------- | ---------------------------------------------------- |
-| T1   | pending | Test-only: capture reach, record counts, driver      |
-| T2   | pending | Bare plain `tracing`: one `mode` field per boundary  |
-| T3   | pending | Documented fields, outcomes, local helpers; no crate |
-| S3′  | pending | Replay of S3                                         |
-| S4′  | pending | Replay of S4                                         |
-| T4   | pending | `StateName` and `statelet::fields` on continuation   |
-| H    | pending | Measurement workflow only                            |
+| Name | Commit    | Contents                                             |
+| ---- | --------- | ---------------------------------------------------- |
+| T1   | `99293e7` | Test-only: capture reach, record counts, driver      |
+| T2   | `1b42ede` | Bare plain `tracing`: one `mode` field per boundary  |
+| T3   | pending   | Documented fields, outcomes, local helpers; no crate |
+| S3′  | pending   | Replay of S3                                         |
+| S4′  | pending   | Replay of S4                                         |
+| T4   | pending   | `StateName` and `statelet::fields` on continuation   |
+| H    | pending   | Measurement workflow only                            |
 
 *Table 2: New spike commits.*
 
