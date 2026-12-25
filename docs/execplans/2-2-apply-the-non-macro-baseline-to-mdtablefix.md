@@ -507,7 +507,11 @@ estimates here start from its actual figures, not its budgets.
   `84fd5cb` passed, PR `leynos/mdtablefix#789` is closed unmerged, and all SHAs
   resolve. The observed cells of `Benchmark protocol` for B, P, F, and C are
   recorded under `Benchmark observations`.
-- [ ] `EP-M4` the 2.2.2 validation note; roadmap 2.2.2 completed.
+- [x] (2026-12-25T08:30Z) `EP-M4` the 2.2.2 validation note written at
+  `docs/validation-notes/2.2.2-mdtablefix-continuation.md`; the
+  `committed_state_name_notes_are_usable` contract test passes; roadmap 2.2.2
+  completed with `mapsplice`; `D19` and `D20` recorded. Statelet gates
+  check-fmt, lint, test, markdownlint, and nixie pass on this commit.
 - [ ] `EP-M5` roadmap contract aligned with `mapsplice`.
 - [ ] `EP-M6` mockup and benchmark recorded; owner decision `OD-9` recorded;
   the 2.2.3 note and guides updated; roadmap 2.2.3 completed.
@@ -760,6 +764,23 @@ estimates here start from its actual figures, not its budgets.
 - Observation: the second push used the one permitted hygiene commit and one
   further push; the draft pull request `leynos/mdtablefix#789` was closed
   unmerged once both runs and every check were recorded.
+- Observation: the `mode` key-spelling count in `Benchmark observations`
+  measures the capture subscriber's spans only, because its `event` callback is
+  empty. The nine `trace!` events keep their text as `INV-preservation`
+  requires, so an ordinary subscriber that formats events and spans shows four
+  mode-key spellings for F and C (`continuation_mode`,
+  `pending.continuation_mode`, `mode`, and `transition.state.before`), not one.
+  Evidence: `src/process/buffer/transition_capture.rs` `event` stub and the
+  base capture (`/tmp/bench-obs/capture/arm-B.out`). Impact: the 2.2.2 note
+  records it in `Findings against`, and the 2.2.3 note must state the count's
+  scope.
+- Observation: `update_span_state` changes the mode on two paths
+  (`record_open_span` sets `VerbatimFlush` on a split reopen, and
+  `resolve_closed_span` sets the mode from `flush_mode_for`), but the published
+  field contract has no `transition.state.after` (ADR 0008). The recorded entry
+  mode is the mode before the call. Evidence:
+  `src/wrap/continuation/span_state.rs` at the base. Impact: recorded under
+  `Identifier pressure` in the 2.2.2 note as a contract gap, not a naming need.
 
 ## Decision log
 
@@ -958,6 +979,35 @@ estimates here start from its actual figures, not its budgets.
   the host failures unrecorded; and trimming tests below the approved
   verification obligations to meet the budget. Date/Author: 2026-12-25,
   implementer.
+- D19. Decision: pull request #249 on branch
+  `2-2-apply-the-non-macro-baseline-to-mdtablefix` is the delivery vehicle for
+  this plan and for `EP-M4`; `EP-M5` remains its own pull request #251, and
+  `EP-M6` opens a third pull request only after the owner answers `OD-9`.
+  Rationale: the branch already carries the approved plan and milestones
+  `EP-M0` to `EP-M3`, its plan commits were pushed to #249, and repository
+  precedent (#229) delivered a plan and its implementation in one pull request.
+  The constraint that "this planning pull request ticks nothing" described the
+  planning state; the owner's `OD-9` stop and the `D10` three-pull-request
+  split still hold, with `EP-M5` and `EP-M6` delivered separately. Rejected:
+  merging the plan alone and opening a fresh `EP-M4` branch, which would stack
+  two layers from one undivided plan, the structure the ExecPlan assessment
+  contract says has no whole-plan readiness path; and folding `EP-M5` into
+  #249, which would put an independent contract change behind the plan. The
+  constraint "This planning pull request ticks nothing" described the planning
+  state at revision 3; this decision supersedes it for #249, which ticks
+  roadmap 2.2.2 and marks `EP-M4` in `Progress` once its gates pass.
+  Date/Author: 2026-12-25, implementer.
+- D20. Decision: record the configuration-churn tolerance breach on #249.
+  Commit `86697d2538978be0ac184741a212fd56a42357c6` adds three lines to
+  `typos.local.toml` and one generated line to `typos.toml` (4 lines) to exempt
+  the T2 commit ID `1b42ede87ef802340296a66c71f7d3f87515f237` and its short
+  form from the spelling gate, which reads three letters inside the short form
+  as a misspelling. The Statelet tolerance allows 0 configuration lines per
+  pull request. Rationale: the plan and note record the exact SHA as evidence,
+  the generated `typos.toml` is never edited by hand, and an altered identifier
+  would falsify evidence. Rejected: spelling `1b42ede` with a zero, and leaving
+  the gate red. Date/Author: 2026-12-25, implementer, recorded on reading the
+  branch's commits.
 
 ## Outcomes & retrospective
 

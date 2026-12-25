@@ -736,7 +736,9 @@ record their observations as validation notes. The blank form is
 [ADR 0004](adrs/adr-0004-define-the-statename-consumption-evidence.md).
 Recording is a step of the validation task, not a separate exercise: a spike
 whose observation is not written down in this shape has produced no evidence
-the return-shape decision can read.
+the return-shape decision can read. The continuation observation made at
+roadmap task 2.2.2 is recorded in
+[the 2.2.2 validation note](validation-notes/2.2.2-mdtablefix-continuation.md).
 
 Build-time and artefact-size measurement is deferred from roadmap task 2.2.1 to
 task 2.2.3 (decision `D7` in that task's ExecPlan): the only defined format is

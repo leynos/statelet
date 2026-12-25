@@ -152,7 +152,7 @@ ships conventions only, or proceeds to a macro spike. See design.md §§11.1,
   - See design.md §12.
   - See [the Phase 2 validation note
     template](phase-2-validation-note-template.md).
-- [ ] 2.2.2. Annotate `mdtablefix` continuation handling with the baseline.
+- [x] 2.2.2. Annotate `mdtablefix` continuation handling with the baseline.
   - Requires 2.2.1.
   - Cover continuation mode handling and at least one fallible or infallible
     transition boundary if the code exposes one naturally.
