@@ -501,7 +501,10 @@ estimates here start from its actual figures, not its budgets.
   ignored, 72 suite results, doctests green), and verus (234 verified, 0
   errors) all passed.
 - [ ] `EP-M3` publication, the build measurement run (H), and the benchmark's
-  observed cells; draft pull request closed unmerged.
+  observed cells; draft pull request closed unmerged. The first push
+  (`8877137`) opened draft PR `leynos/mdtablefix#789`; its measurement run
+  failed at the release-size step and CodeScene failed on two new test files,
+  so hygiene commit `84fd5cb` repairs both and waits for one further push.
 - [ ] `EP-M4` the 2.2.2 validation note; roadmap 2.2.2 completed.
 - [ ] `EP-M5` roadmap contract aligned with `mapsplice`.
 - [ ] `EP-M6` mockup and benchmark recorded; owner decision `OD-9` recorded;
@@ -695,6 +698,38 @@ estimates here start from its actual figures, not its budgets.
   pre-existing upstream latent defect, not caused by the spike; the test is not
   edited, and the defect is a candidate for the one allowed upstream issue
   (`OD-2`).
+- Observation: the first hosted measurement run `51705594304` (push of
+  `8877137`) failed at the release-size step after the cold builds and all 24
+  rebuild samples had printed. Cold builds: base 21,655, base-control 21,453,
+  t3 21,666, t4 21,847 ms; samples ranged 1,571 to 1,679 ms (file
+  `/tmp/bench-obs/run1-samples.txt`, log
+  `/tmp/measure-run-51705594304-failed.log`). Cause: this Cargo nightly
+  (`1.102.0-nightly`) emits the library rlib at
+  `target/release/build/mdtablefix/<hash>/out/libmdtablefix-<hash>.rlib`, not
+  `target/release/libmdtablefix.rlib` (`--message-format=json` gives
+  `target/release/build/mdtablefix/700b410cf775cb1f/out/libmdtablefix-700b410cf775cb1f.rlib`).
+  Also on `8877137`: CI run `51705619307` `build-test` passed, Verus
+  `51705619375` passed, and `CodeScene Code Health Review (main)` failed
+  (`continuation_transition_tests.rs` 9.39 for Excess Number of Function
+  Arguments and String Heavy Function Arguments;
+  `continuation_transition_props.rs` 9.84 for Bumpy Road Ahead in
+  `record_counts`). Impact: `EP-M3` allows one hygiene commit and one further
+  push (`84fd5cb`).
+- Observation: the hygiene commit `84fd5cb` fixes the release-size lookup with
+  `find "$arm/target/release" -name 'libmdtablefix-*.rlib' -print -quit` (+2/-1
+  lines) and lifts both flagged files to CodeScene 10.00 without changing any
+  expectation: the test file gains a `Boundary` enum for the span name and
+  event labels, groups the table-row arguments into tuples, and derives the
+  `"  {text}"` source line in `capture_chunk` (390 lines); the property file
+  extracts `update_count_key` from `record_counts` (395 lines). Focused tests
+  pass (25) and the library clippy is clean. Evidence: `cs check` both files
+  (10.00), working tree of `/tmp/mdtablefix-spike-22`, 2026-12-25 UTC.
+- Observation: tolerance deviation. Code churn summed over T1, T2, T3, T4, and
+  H is 1,540 lines (+1,404/-136), above the 1,200-line limit; T3 alone is
+  1,223. The hygiene commit adds 162 lines, taking it to 1,702 (+1,489/-213).
+  Distinct files stay at 14 (at the limit) and configuration at 119 of 120
+  lines. The breach was found while repairing the hosted failures and is
+  recorded here for the owner (`D18`).
 
 ## Decision log
 
@@ -878,6 +913,21 @@ estimates here start from its actual figures, not its budgets.
   `label()` method directly, so `EP-M2` T4 can replace that method with
   `statelet::StateName` without touching a test file. Date/Author: 2026-12-25,
   implementer, from T3 gate evidence.
+- D18. Decision: record the code-churn tolerance breach (1,540 lines over
+  T1 to T4 and H against the 1,200-line limit; 1,702 with the hygiene commit)
+  as a deviation for the owner, and continue rather than stop `EP-M3`.
+  Rationale: the excess comes almost entirely from T3's tests, properties,
+  feature file, and snapshot, which `Verification plan` requires
+  (`INV-presence`, `INV-vocabulary`, `INV-noninterference`, `INV-fidelity`, the
+  classification test, and the BDD scenarios); the commits were published at the
+  `8877137` push and ADR 0009 forbids rewriting them; and the 2.2.1 note
+  already recorded the same pattern of underestimated test scope. The owner
+  question dialog is unavailable in this session (an earlier call was aborted
+  by the environment), so the deviation is recorded here and carried into the
+  2.2.2 note's `Comparison`. Rejected: stopping with the branch published but
+  the host failures unrecorded; and trimming tests below the approved
+  verification obligations to meet the budget. Date/Author: 2026-12-25,
+  implementer.
 
 ## Outcomes & retrospective
 
@@ -1748,6 +1798,11 @@ cargo build --release --locked
 stat -c '%n %s' target/release/mdtablefix target/release/libmdtablefix.rlib
 ```
 
+This Cargo nightly writes the library rlib to
+`target/release/build/mdtablefix/<hash>/out/libmdtablefix-<hash>.rlib`, so on
+this toolchain the library size is read by locating it with
+`find target/release -name 'libmdtablefix-*.rlib'`.
+
 Upstream sets `embed-metadata = false`, so the library's size excludes its
 metadata; the note says so. On this host the timing is confounded by compile
 admission and the shared cache, and `RUSTC_WRAPPER` must not be unset; that is
@@ -1847,7 +1902,8 @@ New spike commits, filled in as they are created:
 | S3′  | `0f3ac4d` | Replay of S3                                         |
 | S4′  | `53eab8a` | Replay of S4                                         |
 | T4   | `55f4e78` | `StateName` and `statelet::fields` on continuation   |
-| H    | pending   | Measurement workflow only                            |
+| H    | `8877137` | Measurement workflow only                            |
+| Hy.  | `84fd5cb` | Hygiene: release-size lookup and CodeScene findings  |
 
 *Table 2: New spike commits.*
 
