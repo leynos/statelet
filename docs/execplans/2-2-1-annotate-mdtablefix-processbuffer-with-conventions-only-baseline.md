@@ -5,12 +5,14 @@ This ExecPlan (execution plan) is a living document. The sections `Constraints`,
 `Outcomes & retrospective`, `Conformance basis`, and `Verification plan` must
 be kept up to date as work proceeds.
 
-Status: IMPLEMENTED (2026-12-12); the spike is closed unmerged. The owner's
-readability readings remain `PENDING`, and the owner directed the merge with
-the roadmap tick deferred (`D12`). The plan was APPROVED on 2026-12-11: the
-owner approved it and answered `OD-1` to `OD-4` with their recommended options:
-the three-commit spike (`OD-1`); all three outward actions in
-`leynos/mdtablefix` (`OD-2`); the blocked note describing the base commit
+Status: COMPLETE (2026-12-19); PR #229 was squash-merged as `7bf8f24` on
+2026-12-12, and the follow-up closure on 2026-12-19 ticked `EP-M4` and roadmap
+2.2.1 under `D13`. The spike is closed unmerged. The owner's readability
+readings remain `PENDING` and are recorded as such; the owner directed both the
+merge without them (`D12`) and this closure (`D13`). The plan was APPROVED on
+2026-12-11: the owner approved it and answered `OD-1` to `OD-4` with their
+recommended options: the three-commit spike (`OD-1`); all three outward actions
+in `leynos/mdtablefix` (`OD-2`); the blocked note describing the base commit
 (`OD-3` option (b)); and deferral of build-time and artefact-size measurement
 to roadmap task 2.2.3 (`OD-4`).
 
@@ -426,7 +428,7 @@ another.
     logs. The draft was closed unmerged at 2026-12-12T05:26:15Z, and upstream
     issue [#772](https://github.com/leynos/mdtablefix/issues/772) records the
     unnamed state.
-- [ ] `EP-M4` Statelet: validation note, ADR, documentation, roadmap tick.
+- [x] `EP-M4` Statelet: validation note, ADR, documentation, roadmap tick.
   - [x] (2026-12-12T05:40Z) The note was created with `TBD` cells and
     `committed_state_name_notes_are_usable` failed naming `TBD`; the filled
     note passes 110/110 contract tests. Logs
@@ -482,9 +484,14 @@ another.
     the patch is reverted, and the spike remains at `d921e8c`; log
     `/tmp/control4-label-swap-mdtablefix-statelet-2-2-1.out`. Final
     reassessment requested.
-  - [ ] The owner's two readings are still pending; the roadmap tick is held
-    until they are recorded. The owner directed the merge with the tick
-    deferred (`D12`).
+  - [x] (2026-12-19T01:39Z) The owner's two readings were not supplied before
+    the merge; `D12` recorded the merge with the tick deferred. A subsequent
+    owner direction directed this follow-up, on branch
+    `2-2-1-mark-execplan-and-roadmap-complete` cut from `origin/main` at
+    `7bf8f2429829828c12788ceb4900e7862bb816da`, to mark this ExecPlan complete
+    and tick roadmap 2.2.1. `D13` records that closure. The note keeps
+    `Owner's reading: PENDING`; the readings remain an open owner action and
+    are not claimed as supplied.
 
 ## Surprises & discoveries
 
@@ -676,6 +683,17 @@ another.
   record is a deviation from the original end state; it is not a claim that the
   readings were supplied or that task 2.2.1 is complete in the roadmap.
   Date/Author: 2026-12-12, implementation agent recording the owner's direction.
+- D13. Decision (owner-directed, 2026-12-19): mark this ExecPlan complete and
+  tick roadmap task 2.2.1 in a follow-up pull request, with the owner's two
+  readability readings still `PENDING`. Rationale: PR #229 delivered the
+  approved scope and was squash-merged on 2026-12-12 (`7bf8f24`); `D12`
+  deferred only the tick, not the delivery. The owner has now directed the
+  closure explicitly, as at roadmap task 1.1.3 (`D74` in that plan). This
+  supersedes `D12`'s deferral, not its content: the readings were not supplied,
+  ADR 0010 authorizes only a narrow prototype and not publication, the
+  `mdtablefix` spike remains unmerged, and no release gate is claimed. The
+  validation note keeps `Owner's reading: PENDING`. Date/Author: 2026-12-19,
+  implementation agent recording the owner's direction.
 
 ## Outcomes & retrospective
 
@@ -712,7 +730,9 @@ Measured churn, net `git diff --numstat` from each base to its tip:
 The owner's two readings — reviewability and the field-name form — were not
 supplied. The note records them as pending, and on 2026-12-12 the owner
 directed the pull request to be merged with the roadmap tick deferred (`D12`).
-Every other acceptance criterion is evidenced above.
+On 2026-12-19 the owner directed this follow-up closure (`D13`), which marks
+the plan complete and ticks roadmap task 2.2.1 while the readings stay
+`PENDING`. Every other acceptance criterion is evidenced above.
 
 ## Context and orientation
 
@@ -1312,7 +1332,9 @@ Owner action for `REQ-compare` and `REQ-field-form`: read
 whether the transition boundaries are easier to find than at the base, and (2)
 whether the braced field names read worse than the dotted ones. Expected
 result: two recorded answers, each yes or no, copied into the note before the
-roadmap tick. Either answer is acceptable evidence.
+roadmap tick. Either answer is acceptable evidence. Superseded by `D13`: the
+owner closed the task without the readings, and the note keeps them as
+`PENDING`.
 
 End state: Statelet gates green, note and ADR committed, roadmap ticked.
 Recovery: revert the Statelet commits; the spike is untouched by a revert. A
@@ -1404,11 +1426,15 @@ The task is done when all of the following hold:
   unfilled note and passes on the filled one, and `make check-fmt`, `make lint`,
   `make test`, `make markdownlint`, and `make nixie` exit 0.
 - The note cites 40-character SHAs that the GitHub API resolves, its five
-  prose sections are present, every `Findings against` question is answered,
-  and the owner's two readings are recorded.
+  prose sections are present, and every `Findings against` question is
+  answered. Superseded by `D13`: the owner's two readings were not supplied and
+  are recorded as `PENDING`.
 - Both sets of tolerances were measured and recorded in
   `Outcomes & retrospective`.
-- Roadmap 2.2.1 is ticked in the final commit, and not before.
+- Roadmap 2.2.1 is ticked in the final commit, and not before. The owner's
+  two readability readings are recorded in the note. In this delivery the
+  readings were not supplied; `D12` deferred the tick and `D13` closed the task
+  on the owner's direction with the readings still `PENDING`.
 
 ## Idempotence and recovery
 

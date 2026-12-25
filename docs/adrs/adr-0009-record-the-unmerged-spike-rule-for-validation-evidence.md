@@ -247,3 +247,28 @@ register with the values its template requires, including the macro revision
 and measured spike results. Spike-only observations that a register does not
 require still go after it. This addendum preserves the accepted text rather
 than rewriting it.
+
+### 2026-12-24: the spike shape is clarified for a named state and a replayed chain
+
+Task 2.2.2 applies the rule to `mdtablefix` continuation handling on the
+unmerged spike branch `statelet-2-2-continuation-baseline`, stacked on the
+published 2.2.1 commit S2 `596a0dc329a62eae8f0ce85764ad24632a51089e`. Four
+clarifications follow from that shape, recorded here because the decision
+outcome above does not name them; the accepted text is preserved.
+
+- An S1 that names the state is empty when the state is already a named type at
+  the base. `ContinuationMode` is an enum in `src/wrap/paragraph/pending.rs` at
+  the base `15463fbb283d633a98cde820497da8bb6fef7adb`, so no state-naming
+  commit is made. The published 2.2.1 chain keeps its four commits unchanged.
+- A later spike may stack on a published spike commit rather than start from the
+  base. Starting at S2 reuses the published capture subscriber and gives both
+  notes one pinned base; every cited commit remains reachable from its own
+  durable ref.
+- A second conventions commit (T4, the continuation arm) retains the Statelet
+  dependency introduced on the replayed S3, because the arm stacks on S3 and
+  both arms must hold the same dependency to be compared. No commit before the
+  replayed S3 depends on Statelet.
+- A replayed commit is cited by both identifiers: the published original and
+  the replay. A cherry-pick gives a new commit identifier for content-identical
+  changes, so the note cites each replay beside its original and states that
+  the content is identical.

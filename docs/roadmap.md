@@ -142,7 +142,7 @@ parser-shaped code. Its outcome decides whether the project ships nothing,
 ships conventions only, or proceeds to a macro spike. See design.md §§11.1,
 11.2, and 12.
 
-- [ ] 2.2.1. Annotate `mdtablefix` `ProcessBuffer` with the conventions-only
+- [x] 2.2.1. Annotate `mdtablefix` `ProcessBuffer` with the conventions-only
   baseline.
   - Requires 2.1.3.
   - Use `StateName`, documented fields, local helpers, and ordinary
