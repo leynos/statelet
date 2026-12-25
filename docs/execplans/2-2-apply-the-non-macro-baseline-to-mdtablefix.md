@@ -490,6 +490,8 @@ estimates here start from its actual figures, not its budgets.
   the 2.2.1 closure. PR #250 merged as `5c7ef43`; S2 baseline gates green;
   probes recorded in `Artefacts and notes`; `D15` fixes labels and row counts.
 - [ ] `EP-M1` plain-`tracing` arms on continuation handling (T1, T2, T3).
+  T1 (`99293e7`) and T2 (`1b42ede`) are gate-green; T3 (`7c3293c`) is committed
+  and its gates are running.
 - [ ] `EP-M2` Statelet conventions arm (S3′, S4′, T4).
 - [ ] `EP-M3` publication, the build measurement run (H), and the benchmark's
   observed cells; draft pull request closed unmerged.
@@ -622,6 +624,23 @@ estimates here start from its actual figures, not its budgets.
   call site sees no difference. Evidence:
   `/tmp/lint-mdtablefix-spike-22-t2b.out`. Impact: `D16`; a finding for the
   2.2.2 note and a candidate for the one allowed upstream issue (`OD-2`).
+- Observation: a tail-deferred bullet (`open_fence_len: None`), not a checklist
+  item whose span is open at end of line, is what reaches the
+  `ClosedAndReopened` arm: the second scenario of the feature file states that
+  precondition. With a held fence of 1 or 2 the longer bounded search (length
+  up to 6) still found no `ClosedAndReopened` case. Evidence: brute-force run
+  in the scratch clone, 2026-12-25 UTC. Impact: the feature wording was
+  corrected at T3.
+- Observation: at T3 the deterministic snapshot reaches both nested shapes:
+  `apply_continuation_chunk` -> `update_span_state` (siblings at depth 1), and
+  `reopen_pending_span` at depth 2 beneath the same continuation span. Evidence:
+  `src/wrap/snapshots/continuation-transition-sequence.snap`. Impact: the
+  structural nesting claim of `Verification plan` is visible in one snapshot.
+- Observation: the T3 test-file line budget forced the in-crate scenario
+  bindings into `src/wrap/continuation_tests.rs` (323 lines) rather than a
+  tenth file, keeping the distinct-file union at 13 (14 with H) within
+  tolerance. Evidence: `git diff --name-only 596a0dc` plus untracked files.
+  Impact: `EP-M3` can add H without exceeding the tolerance.
 
 ## Decision log
 
@@ -1754,7 +1773,7 @@ New spike commits, filled in as they are created:
 | ---- | --------- | ---------------------------------------------------- |
 | T1   | `99293e7` | Test-only: capture reach, record counts, driver      |
 | T2   | `1b42ede` | Bare plain `tracing`: one `mode` field per boundary  |
-| T3   | pending   | Documented fields, outcomes, local helpers; no crate |
+| T3   | `7c3293c` | Documented fields, outcomes, local helpers; no crate |
 | S3′  | pending   | Replay of S3                                         |
 | S4′  | pending   | Replay of S4                                         |
 | T4   | pending   | `StateName` and `statelet::fields` on continuation   |
