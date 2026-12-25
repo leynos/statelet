@@ -490,7 +490,7 @@ estimates here start from its actual figures, not its budgets.
   the 2.2.1 closure. PR #250 merged as `5c7ef43`; S2 baseline gates green;
   probes recorded in `Artefacts and notes`; `D15` fixes labels and row counts.
 - [ ] `EP-M1` plain-`tracing` arms on continuation handling (T1, T2, T3).
-  T1 (`99293e7`) and T2 (`1b42ede`) are gate-green; T3 (`7c3293c`) is committed
+  T1 (`99293e7`) and T2 (`1b42ede`) are gate-green; T3 (`b6581b3`) is committed
   and its gates are running.
 - [ ] `EP-M2` Statelet conventions arm (S3′, S4′, T4).
 - [ ] `EP-M3` publication, the build measurement run (H), and the benchmark's
@@ -641,6 +641,33 @@ estimates here start from its actual figures, not its budgets.
   tenth file, keeping the distinct-file union at 13 (14 with H) within
   tolerance. Evidence: `git diff --name-only 596a0dc` plus untracked files.
   Impact: `EP-M3` can add H without exceeding the tolerance.
+- Observation: at T3 `make lint` failed Whitaker `bumpy_road_function` on
+  `apply_span_update` (two complexity bumps: the `if/else` expressions that
+  returned an outcome label inside the `ClosedAndReopened` and `Flush` match
+  arms). The `else` expressions added extra depth segments that pushed the
+  function over the bump threshold; the T2 body without them passed. Evidence:
+  `/tmp/lint-mdtablefix-spike-22-t3.out`. Impact: `D17` restructures the two
+  arms to compute a boolean and label it in small local helpers.
+- Observation: the `empty_chunk` outcome row (`join_chunk_with_spacing`
+  returning `None`) is driven only directly in the return-path table; the
+  property generator never produces an empty chunk because every generated line
+  is non-empty. A negative control that deleted the `empty_chunk` `record`
+  failed only the direct table row, and one that renamed an unlisted label on
+  that path passed the property tests. Evidence: negative controls NC4 and NC7,
+  2026-12-25 UTC. Impact: the direct table row is the guard for that path; the
+  note records the property generator's limit.
+- Observation: `make test` at T3 failed the pre-existing
+  `tests/idempotence_properties.rs::cli_formatting_reaches_a_fixed_point` with
+  a saved seed (document `"1. aa\n   10. aa\n[^1]: aa ...\n-----\n- - -\n"`,
+  mask 129, flags `["--wrap","--headings"]`). Reproducing the same seed at T2
+  `1b42ede`, S2 `596a0dc`, and the true base `15463fb` fails identically: the
+  first pass keeps a footnote-continuation paragraph and the `-----` thematic
+  break, the second turns the paragraph into a `##` heading and drops the
+  break. Evidence: `/tmp/idem-regress.txt`, `/tmp/idem-t3.out`,
+  `/tmp/idem-t2.out`, `/tmp/idem-s2.out`, `/tmp/idem-base.out`. Impact: a
+  pre-existing upstream latent defect, not caused by the spike; the test is not
+  edited, and the defect is a candidate for the one allowed upstream issue
+  (`OD-2`).
 
 ## Decision log
 
@@ -808,6 +835,22 @@ estimates here start from its actual figures, not its budgets.
   arm drops the explicit return, the same workaround applies. Candidate for the
   one allowed upstream issue (`OD-2`). Date/Author: 2026-12-24, implementer,
   from T2 gate evidence.
+- D17. Decision: at T3, `apply_span_update` labels the `ClosedAndReopened` and
+  `Flush` outcomes through two small local `const fn` helpers
+  (`split_outcome(reopened)` and `flush_outcome(should_flush)`) instead of
+  `if/else` expressions inside the match arms. The arms compute the boolean
+  that already decides whether to flush, act on it, and pass it to the helper;
+  one `Span::current().record("transition.outcome", outcome)` call stays after
+  the match. Rationale: the `if/else` label expressions gave Whitaker
+  `bumpy_road_function` two complexity bumps and failed `make lint`
+  (`/tmp/lint-mdtablefix-spike-22-t3.out`); the boolean-then-label form keeps
+  the same outcomes and the same single record call while passing the suite.
+  This stays inside the tolerance "attribute/`record`/local label helper". The
+  tests' two mode-label assertions were rewritten to read
+  `transition.state.before` from captured spans rather than call the inherent
+  `label()` method directly, so `EP-M2` T4 can replace that method with
+  `statelet::StateName` without touching a test file. Date/Author: 2026-12-25,
+  implementer, from T3 gate evidence.
 
 ## Outcomes & retrospective
 
@@ -1773,7 +1816,7 @@ New spike commits, filled in as they are created:
 | ---- | --------- | ---------------------------------------------------- |
 | T1   | `99293e7` | Test-only: capture reach, record counts, driver      |
 | T2   | `1b42ede` | Bare plain `tracing`: one `mode` field per boundary  |
-| T3   | `7c3293c` | Documented fields, outcomes, local helpers; no crate |
+| T3   | `b6581b3` | Documented fields, outcomes, local helpers; no crate |
 | S3′  | pending   | Replay of S3                                         |
 | S4′  | pending   | Replay of S4                                         |
 | T4   | pending   | `StateName` and `statelet::fields` on continuation   |
