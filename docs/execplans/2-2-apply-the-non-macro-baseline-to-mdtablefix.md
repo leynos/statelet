@@ -501,10 +501,11 @@ estimates here start from its actual figures, not its budgets.
   ignored, 72 suite results, doctests green), and verus (234 verified, 0
   errors) all passed.
 - [ ] `EP-M3` publication, the build measurement run (H), and the benchmark's
-  observed cells; draft pull request closed unmerged. The first push
-  (`8877137`) opened draft PR `leynos/mdtablefix#789`; its measurement run
-  failed at the release-size step and CodeScene failed on two new test files,
-  so hygiene commit `84fd5cb` repairs both and waits for one further push.
+  observed cells; draft pull request closed unmerged. Both hosted runs are
+  recorded (run 1 failed at the release-size step on `8877137`, run 2 passed on
+  the hygiene commit `84fd5cb`), every pull-request check on `84fd5cb` passed,
+  PR `leynos/mdtablefix#789` is closed unmerged, and all SHAs resolve. The
+  benchmark's observed cells are being filled in.
 - [ ] `EP-M4` the 2.2.2 validation note; roadmap 2.2.2 completed.
 - [ ] `EP-M5` roadmap contract aligned with `mapsplice`.
 - [ ] `EP-M6` mockup and benchmark recorded; owner decision `OD-9` recorded;
@@ -730,6 +731,34 @@ estimates here start from its actual figures, not its budgets.
   Distinct files stay at 14 (at the limit) and configuration at 119 of 120
   lines. The breach was found while repairing the hosted failures and is
   recorded here for the owner (`D18`).
+- Observation: the second hosted measurement run `51712794317` (push of
+  `84fd5cb`) passed, and so did every `pull_request` check on `84fd5cb`: CI
+  `51712800425` (`build-test`, `atomic write contract (windows)`,
+  `MSRV (Rust 1.89)`, four `binstall packaging` jobs), Verus `51712800394`, and
+  CodeScene (<https://codescene.io/projects/85080/delta/results/9049829>). Run
+  2 cold builds: base 33,570, base-control 32,509, t3 33,613, t4 33,584 ms. Run
+  2 rebuild samples (ms): base 2,186 / 2,228 / 2,231 / 2,236 / 2,257 / 2,332
+  (median 2,234, range 2,186 to 2,332); base-control 2,105 / 2,173 / 2,205 /
+  2,218 / 2,222 / 2,246 (median 2,212, range 2,105 to 2,246); t3 2,121 / 2,151
+  / 2,189 / 2,221 / 2,236 / 2,266 (median 2,205, range 2,121 to 2,266); t4
+  2,168 / 2,215 / 2,243 / 2,287 / 2,302 / 2,337 (median 2,265, range 2,168 to
+  2,337). Run 2 release sizes (bytes): base and base-control both 8,730,272
+  binary and 3,373,902 rlib; t3 8,761,064 binary and 3,449,816 rlib; t4
+  8,761,088 binary and 3,449,712 rlib. File `/tmp/bench-obs/run2-samples.txt`,
+  log `/tmp/measure-run-51712794317-success.log`.
+- Observation: under the interpretation rule fixed in `EP-M3`, no arm differs
+  from the base in rebuild time in either run. Run 1: control spread 57 ms
+  (base 59), t3 median 1,630 and t4 median 1,656 against base 1,608, so t3
+  minus base +22 ms and t4 minus base +48 ms both sit inside the control range.
+  Run 2: control spread 141 ms (base 146), t3 median 2,205 and t4 median 2,265
+  against base 2,234, so t3 minus base -29 ms and t4 minus base +31 ms both sit
+  inside it. Release sizes: t3 and t4 add 30,792 and 30,816 bytes to the binary
+  (+0.35 %) and 75,914 and 75,810 bytes to the rlib (+2.25 %); the two base
+  copies are byte-identical. Run 1's release sizes are not available because
+  the run failed at that step.
+- Observation: the second push used the one permitted hygiene commit and one
+  further push; the draft pull request `leynos/mdtablefix#789` was closed
+  unmerged once both runs and every check were recorded.
 
 ## Decision log
 
