@@ -489,9 +489,12 @@ estimates here start from its actual figures, not its budgets.
 - [x] (2026-12-24T21:10Z) `EP-M0` preflight, probes, the ADR 0009 addendum, and
   the 2.2.1 closure. PR #250 merged as `5c7ef43`; S2 baseline gates green;
   probes recorded in `Artefacts and notes`; `D15` fixes labels and row counts.
-- [ ] `EP-M1` plain-`tracing` arms on continuation handling (T1, T2, T3).
-  T1 (`99293e7`) and T2 (`1b42ede`) are gate-green; T3 (`b6581b3`) is committed
-  and its gates are running.
+- [x] (2026-12-25T02:05Z) `EP-M1` plain-`tracing` arms on continuation handling
+  (T1, T2, T3). T1 (`99293e7`), T2 (`1b42ede`), and T3 (`b6581b3`) are all
+  gate-green: check-fmt, lint, test, and verus passed at each, and T3's test
+  run passed 3,303 tests with 0 failures and doctests green. The first T3 form
+  (`7c3293c`) failed lint and test and was amended after `D17` and the
+  pre-existing idempotence finding recorded below.
 - [ ] `EP-M2` Statelet conventions arm (S3′, S4′, T4).
 - [ ] `EP-M3` publication, the build measurement run (H), and the benchmark's
   observed cells; draft pull request closed unmerged.
