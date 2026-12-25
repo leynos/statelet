@@ -500,12 +500,13 @@ estimates here start from its actual figures, not its budgets.
   (`55f4e78`) is gate-green: check-fmt, lint, test (3,303 passed, 0 failed, 21
   ignored, 72 suite results, doctests green), and verus (234 verified, 0
   errors) all passed.
-- [ ] `EP-M3` publication, the build measurement run (H), and the benchmark's
-  observed cells; draft pull request closed unmerged. Both hosted runs are
-  recorded (run 1 failed at the release-size step on `8877137`, run 2 passed on
-  the hygiene commit `84fd5cb`), every pull-request check on `84fd5cb` passed,
-  PR `leynos/mdtablefix#789` is closed unmerged, and all SHAs resolve. The
-  benchmark's observed cells are being filled in.
+- [x] (2026-12-25T05:15Z) `EP-M3` publication, the build measurement run (H),
+  and the benchmark's observed cells; draft pull request closed unmerged. Both
+  hosted runs are recorded (run 1 failed at the release-size step on `8877137`,
+  run 2 passed on the hygiene commit `84fd5cb`), every pull-request check on
+  `84fd5cb` passed, PR `leynos/mdtablefix#789` is closed unmerged, and all SHAs
+  resolve. The observed cells of `Benchmark protocol` for B, P, F, and C are
+  recorded under `Benchmark observations`.
 - [ ] `EP-M4` the 2.2.2 validation note; roadmap 2.2.2 completed.
 - [ ] `EP-M5` roadmap contract aligned with `mapsplice`.
 - [ ] `EP-M6` mockup and benchmark recorded; owner decision `OD-9` recorded;
@@ -2090,6 +2091,206 @@ Answer: it passes; it needs the pinned nightly from `rust-toolchain.toml`
 
 Probe transcripts, red and green evidence, negative-control transcripts, and
 measurement samples are added here as the milestones run.
+
+### Benchmark observations
+
+Observed 2026-12-25 UTC in four scratch checkouts `/tmp/bench-arms/{B,P,F,C}` at
+`15463fb`, `1b42ede`, `b6581b3`, and `55f4e78`. Every throwaway edit was
+reverted and each checkout was confirmed clean with `git status --short` after
+its scenario. Logs are under `/tmp/bench-obs/`.
+
+```plaintext
+# production lines changed, base..arm over the three continuation files
+git -C /tmp/bench-arms/<arm> diff --numstat 15463fb HEAD -- \
+  src/wrap/continuation.rs src/wrap/continuation/span_state.rs \
+  src/wrap/paragraph/pending.rs
+# annotation lines, headroom, record sites, literals, packages
+python3 /tmp/bench-obs/commands/annotation_lines.py <sha>
+python3 /tmp/bench-obs/commands/fn_metrics.py <sha>
+git -C /tmp/mdtablefix-spike-22 grep -c 'record(' <sha> -- \
+  src/wrap/continuation.rs src/wrap/continuation/span_state.rs
+python3 /tmp/bench-obs/commands/literal_count.py <sha>
+git -C /tmp/mdtablefix-spike-22 show <sha>:Cargo.lock | grep -c '^name = '
+# capture: a throwaway src/wrap/bench_capture.rs registered by a
+# #[cfg(test)] #[path = "bench_capture.rs"] mod bench_capture; line in
+# src/wrap/continuation.rs, then
+cargo test --locked --lib bench_capture -- --nocapture
+# scenarios: throwaway edits, then
+cargo check --locked --all-targets --all-features
+cargo test --locked --lib continuation      # full --lib for scenario 2
+make lint-whitaker                          # scenario 5
+```
+
+Adoption friction (`Table 3`), all values observed:
+
+| Measure                        | B       | P                               | F                                                          | C                                                               |
+| ------------------------------ | ------- | ------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------- |
+| Production lines changed       | 0       | +18/-1 (19)                     | +129/-9 (138)                                              | +128/-9 (137)                                                   |
+| Annotation lines per boundary  | 0       | apply 5, update 1, reopen 1 (7) | apply 16 + 1 shared, update 11, reopen 18 (46)             | same as F (46)                                                  |
+| Handwritten `record` sites     | 0       | 0                               | 6 call sites (5 + 1)                                       | 6 call sites (5 + 1)                                            |
+| Local helpers written          | none    | none                            | `label`, `outcome_label`, `split_outcome`, `flush_outcome` | `state_name`, `outcome_label`, `split_outcome`, `flush_outcome` |
+| Packages added to `Cargo.lock` | 0 (365) | 0 (365)                         | 0 (365)                                                    | 1 (`statelet`, 366)                                             |
+| Concepts an adopter must know  | 0/10    | 3/10                            | 6/10                                                       | 8/10                                                            |
+| Failed gate runs before green  | 0       | 1 (T2)                          | 2 (T3)                                                     | 0 (T4)                                                          |
+
+*Table 4: Observed adoption-friction cells.*
+
+The concept checklist ticks: P has the `instrument` attribute, `skip_all`, and
+the `fields(...)` syntax. F adds an empty field with a late `record`, dotted
+field names, and the outcome projection function. C has the `instrument`
+attribute, `skip_all`, `fields(...)`, an empty field with a late `record`,
+braced constant field names, the `StateName` trait, the `statelet::fields`
+constants, and the outcome projection function; it does not write dotted names
+in production code. The fixed checklist has no row for the mode-label helper
+that F writes as an inherent `label` and C as `StateName`; C's tick counts it
+under the trait. The failed gate runs are the first T2 lint run (Whitaker
+`bumpy_road_function` ICE, `D16`) and the first T3 form (`7c3293c`: lint and
+test); T1 and T4 passed all four gates first time, and S3′ and S4′ applied
+cleanly.
+
+Observability, scored `yes`, `partly`, or `no` on the deterministic document
+(width 40; the snapshot fixture of `continuation_transition_props.rs`):
+
+| Question                                                     | B      | P      | F   | C   |
+| ------------------------------------------------------------ | ------ | ------ | --- | --- |
+| 1. Which boundary handled this line?                         | no     | yes    | yes | yes |
+| 2. Which mode did the prefix hold on entry?                  | partly | yes    | yes | yes |
+| 3. What did the boundary decide?                             | partly | no     | yes | yes |
+| 4. Did the mode change during the call, and to what?         | partly | no     | no  | no  |
+| 5. Why was verbatim mode selected?                           | partly | no     | no  | no  |
+| 6. Which source line was involved?                           | no     | no     | no  | no  |
+| 7. One field-name predicate selects every transition record? | no     | partly | yes | yes |
+| 8. Does an empty chunk still leave a record?                 | partly | yes    | yes | yes |
+
+*Table 5: Observed observability scores.*
+
+Captured lines behind the scores, from
+`/tmp/bench-obs/capture/arm-{B,P,F,C}.out` and the single-call captures
+`arm-{B,P,F,C}-{empty,verbatim}.out`:
+
+- B, questions 1 and 2: the event names a module, not a boundary function, and
+  the mode appears under three keys (`pending.continuation_mode`,
+  `continuation_mode`, `mode`).
+
+  ```text
+  TRACE mdtablefix::wrap::continuation::span_state: selected continuation
+  mode before flushing pending prefix continuation_mode=Normalize raw_fence=1
+  ```
+
+- B, questions 3, 4, and 5: the events show a selected mode and the split input
+  `opener_at_eol=false new_len=1`; no event reports a kept-buffering decision
+  or pairs entry and selected mode. The width path explains itself in the
+  single-call capture:
+
+  ```text
+  TRACE mdtablefix::wrap::continuation::spacing: checked width-triggered
+  verbatim continuation emit=true pending.continuation_mode=VerbatimFlush
+  projected_width=53 rest_width=40 closes_pending_span_at_end=true
+  open_fence_len=1
+  TRACE mdtablefix::wrap::continuation: flushing original lines for
+  width-triggered verbatim continuation pending.continuation_mode=VerbatimFlush
+  ```
+
+- B, question 8: the empty chunk emits a width-helper event with no boundary
+  name, mode, or outcome:
+
+  ```text
+  TRACE mdtablefix::wrap::continuation::spacing: checked width-triggered
+  verbatim continuation emit=false reason="empty_text"
+  ```
+
+- P, questions 1 and 2: the value arrives through `Debug` and is wrapped in
+  `Some(...)` on the entry boundary.
+
+  ```text
+  span id=1 parent=none name=apply_continuation_chunk declared=["mode"]
+  values=["mode=Some(Normalize) (via Debug)"] counts={"mode": 1}
+  ```
+
+  Question 8: the same span with `mode=Some(Normalize)` for the empty chunk.
+  Question 7 is `partly` because `mode` is also the field name of an unrelated
+  span in `src/metrics.rs`. Questions 3, 4, and 5 are `no`: no outcome and no
+  after-mode is recorded; the verbatim capture declares only `mode`, with
+  `mode=Some(VerbatimFlush) (via Debug)`.
+
+- F and C, questions 1, 2, 3, and 8:
+
+  ```text
+  span id=1 parent=none name=apply_continuation_chunk
+    declared=["transition.name", "transition.state.before",
+              "transition.event", "transition.outcome"]
+    values=["transition.event=continuation_line (via Str)",
+            "transition.name=apply_continuation_chunk (via Str)",
+            "transition.outcome=kept_buffering (via Str)",
+            "transition.state.before=Normalize (via Str)"]
+    counts={"transition.event": 1, "transition.name": 1,
+            "transition.outcome": 1, "transition.state.before": 1}
+  ```
+
+  Nested spans carry parent ids 1, 3, 5, and 7, and the empty-chunk capture
+  records `transition.outcome=empty_chunk`. Questions 4 and 5 are `no`: the
+  entry mode is `Normalize` on the two mode-changing paths and no after-value
+  exists, and the verbatim capture reads `outcome=emitted_verbatim` with
+  `before=VerbatimFlush` and no reason. Question 7 is `yes`: every transition
+  span declares `transition.name`. The F and C span captures are identical in
+  names, parents, declared fields, values, delivery methods, and counts.
+
+Three counts. Distinct spellings of the mode key in captured output: B 3, P 1
+(`mode`), F 1 (`transition.state.before`), C 1. Share of the 13 boundary return
+paths whose outcome is visible: B 0/13, P 0/13, F 13/13, C 13/13. Fields per
+transition record: B 0 (events carry 2 to 6 fields), P 1, F 4, C 4. The
+deterministic run creates 9 spans per arm for P, F, and C (4
+`apply_continuation_chunk`, 4 `update_span_state`, 1 `reopen_pending_span`).
+
+Maintenance burden, six scenarios, each an observed throwaway edit except where
+marked n/a:
+
+| Scenario                               | B                                                 | P                                                        | F                                                                            | C                                                        |
+| -------------------------------------- | ------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------- |
+| 1. Fourth mode variant                 | 1 site; 1 dead-code warning; tests pass           | 1 site; 1 warning; 62 pass                               | 3 sites; 2 E0004 if labels omitted; 88 pass                                  | 3 sites; 2 E0004; 88 pass                                |
+| 2. New `update_span_state` return path | 1 site; 1284 pass                                 | 1 site; 1309 pass                                        | 1 site; 88 pass; omitted record surfaces nowhere                             | 1 site; 88 pass; omitted record surfaces nowhere         |
+| 3. Rename `reopen_pending_span`        | 2 lines, 1 file; compiled                         | 4 sites, 3 files; test failure if list or snapshot stale | 14 lines, 5 files; compiler on import, tests on name literal                 | 14 lines, 5 files; same as F                             |
+| 4. Rename `transition.outcome`         | n/a (no field)                                    | n/a (no field)                                           | 9 production lines, 2 files; 18 tests fail if unedited                       | 0 production lines; 19 tests fail; 50 literal test lines |
+| 5. Annotate `apply_span_update`        | 1 attribute + workaround; Whitaker ICE without it | 1 attribute + workaround; ICE                            | attribute, workaround, record retarget; 7 tests fail; 403 lines, needs split | same as F; 404 lines                                     |
+| 6. Remove annotations to B             | 0 (already B)                                     | 4 files                                                  | 10 files; orphaned tests if only production reverted                         | 10 files; same as F                                      |
+
+*Table 6: Observed maintenance-burden cells.*
+
+Scenario detail. One: B and P add the variant and pass with one
+`variant is never constructed` warning, which `-D warnings` denies; F and C
+need the production label match and the test `label_of` match as well, both
+caught by E0004, and adding a test row for the new variant is optional
+(surfaces nowhere). Two: the new early return compiles in every arm; in F and C
+an omitted `record` is silent for an unexercised path
+(`continuation == "zzz-unexercised"`, 88 pass) and fails only the deterministic
+snapshot when the path is reachable (`"b"`), because it intercepts an existing
+fixture chunk, not because a record is missing. Three: P's production-only
+rename compiles and fails `bare_arm_reports_one_mode_field_per_boundary`; F and
+C fail E0432 on the test import, then five tests (two rows, snapshot, BDD
+scenario, vocabulary property) once the import and call are fixed. Four: F's
+production rename compiles and fails 18 focused tests (13 rows, 3 properties, 2
+BDD); C compiles with a scratch statelet copy whose `TRANSITION_OUTCOME` value
+is `"transition.result"` and fails 19 focused tests (13 rows, 3 properties, 2
+BDD, 1 ProcessBuffer row). Five: every arm's Whitaker run fails with
+`bumpy_road_function` ICE (`segment=157..=157, function=163..=181` in B,
+`172..=172` / `178..=196` in P, `203..=203` / `209..=235` in F, `204..=204` /
+`210..=236` in C); the `D16` workaround clears it in B and P (314 and 330
+lines) but leaves F and C at 403 and 404 lines, failing `module-max-lines`
+("Module continuation spans 403 lines, exceeding the allowed 400"). In F and C
+the new inner span also captures the existing shared `Span::current().record`,
+so the outer boundary's outcome goes unrecorded and seven tests fail until the
+record is retargeted. Six: reverting only the production files in F or C
+compiles, leaves the new test modules unreferenced because their declarations
+lived in `continuation.rs`, and fails the two BDD scenarios; keeping the
+declarations fails E0432 on the removed `outcome_label`.
+
+Static counts beside the scenarios. String literals naming a field or an
+outcome in the three production files: B 0, P 0, F 19, C 13. Function span
+lines (headroom to the 70-line lint limit): B and P apply 22 (48), reopen 41
+(29), `apply_span_update` 25 (45), update 22 (48); F and C apply 25 (45),
+reopen 50 (20), `apply_span_update` 33 (37), update 24 (46). File lines:
+`continuation.rs` 302 / 318 / 383 / 384 and `span_state.rs` 200 / 201 / 225 /
+226 for B, P, F, and C.
 
 ## Interfaces and dependencies
 
