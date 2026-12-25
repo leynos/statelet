@@ -495,7 +495,11 @@ estimates here start from its actual figures, not its budgets.
   run passed 3,303 tests with 0 failures and doctests green. The first T3 form
   (`7c3293c`) failed lint and test and was amended after `D17` and the
   pre-existing idempotence finding recorded below.
-- [ ] `EP-M2` Statelet conventions arm (S3′, S4′, T4).
+- [x] (2026-12-25T01:35Z) `EP-M2` Statelet conventions arm (S3′, S4′, T4).
+  S3′ (`0f3ac4d`) and S4′ (`53eab8a`) applied cleanly and are gate-green; T4
+  (`55f4e78`) is gate-green: check-fmt, lint, test (3,303 passed, 0 failed, 21
+  ignored, 72 suite results, doctests green), and verus (234 verified, 0
+  errors) all passed.
 - [ ] `EP-M3` publication, the build measurement run (H), and the benchmark's
   observed cells; draft pull request closed unmerged.
 - [ ] `EP-M4` the 2.2.2 validation note; roadmap 2.2.2 completed.
@@ -587,6 +591,18 @@ estimates here start from its actual figures, not its budgets.
   search (2,313 `ClosedAndReopened` cases, all returning false). Evidence:
   probe 2. Impact: `reopen_pending_span`'s `already_closed` row is driven
   directly and marked defensive, like the no-pending exit.
+- Observation: at T4 the Statelet conventions changed only three production
+  files (`continuation.rs`, `span_state.rs`, `pending.rs`): the inherent
+  `ContinuationMode::label` became `impl statelet::StateName`, and the dotted
+  `transition.*` literals became braced `statelet::fields` constants with
+  `state_name()` calls. No test or snapshot file changed; the snapshot hash and
+  the `trace!` text are identical at S4′ and T4, and each inner boundary still
+  has one production call site. Evidence: `git diff --stat 53eab8a 55f4e78`,
+  snapshot SHA-256, and `trace!` extraction, 2026-12-25 UTC. Impact:
+  `INV-identity` holds at T4. The T4 gates passed: `make check-fmt` (18s),
+  `make lint` (329s), `make test` (525s; 3,303 passed, 0 failed, 21 ignored, 72
+  suite results, 45 doctests), and `make verus` (7s; 234 verified, 0 errors).
+  Logs `/tmp/{check-fmt,lint,test,verus}-mdtablefix-spike-22-t4.out`.
 - Observation: the S3 and S4 replays applied cleanly onto T3 with no conflict:
   S3′ `0f3ac4d` and S4′ `53eab8a`. The S3′ patch text is identical to S3 on
   `Cargo.lock`, `Cargo.toml`, and `transition_tests.rs`, and the
@@ -1830,7 +1846,7 @@ New spike commits, filled in as they are created:
 | T3   | `b6581b3` | Documented fields, outcomes, local helpers; no crate |
 | S3′  | `0f3ac4d` | Replay of S3                                         |
 | S4′  | `53eab8a` | Replay of S4                                         |
-| T4   | pending   | `StateName` and `statelet::fields` on continuation   |
+| T4   | `55f4e78` | `StateName` and `statelet::fields` on continuation   |
 | H    | pending   | Measurement workflow only                            |
 
 *Table 2: New spike commits.*
