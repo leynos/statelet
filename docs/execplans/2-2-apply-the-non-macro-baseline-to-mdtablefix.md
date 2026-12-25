@@ -587,6 +587,14 @@ estimates here start from its actual figures, not its budgets.
   search (2,313 `ClosedAndReopened` cases, all returning false). Evidence:
   probe 2. Impact: `reopen_pending_span`'s `already_closed` row is driven
   directly and marked defensive, like the no-pending exit.
+- Observation: the S3 and S4 replays applied cleanly onto T3 with no conflict:
+  S3′ `0f3ac4d` and S4′ `53eab8a`. The S3′ patch text is identical to S3 on
+  `Cargo.lock`, `Cargo.toml`, and `transition_tests.rs`, and the
+  `src/process/buffer/mod.rs` patch lines are identical; the only file
+  difference is T1's test-only `pub(crate) mod transition_capture;` line. S4′'s
+  two test files are byte-identical to S4's. Evidence: `git show` and
+  `git diff` of both pairs, 2026-12-25 UTC. Impact: the replays are
+  content-identical as `D1` records.
 - Observation: the smallest test route under `src/wrap` to the capture
   subscriber is a `#[cfg(test)]` re-export
   `pub(crate) use buffer::transition_capture;` in `src/process/mod.rs`,
@@ -1820,8 +1828,8 @@ New spike commits, filled in as they are created:
 | T1   | `99293e7` | Test-only: capture reach, record counts, driver      |
 | T2   | `1b42ede` | Bare plain `tracing`: one `mode` field per boundary  |
 | T3   | `b6581b3` | Documented fields, outcomes, local helpers; no crate |
-| S3′  | pending   | Replay of S3                                         |
-| S4′  | pending   | Replay of S4                                         |
+| S3′  | `0f3ac4d` | Replay of S3                                         |
+| S4′  | `53eab8a` | Replay of S4                                         |
 | T4   | pending   | `StateName` and `statelet::fields` on continuation   |
 | H    | pending   | Measurement workflow only                            |
 
