@@ -516,8 +516,13 @@ estimates here start from its actual figures, not its budgets.
   diagnostic comparison now carries span-only and combined-output readings with
   the formatted-event capture recorded; the `empty_chunk` generator exception
   and the filtered-span `INV-presence` scope are recorded (`D21` to `D23`). The
-  companion `EP-M5` uniqueness repair is recorded as `D24` and lands on #251.
-  Statelet gates pass on this commit.
+  companion `EP-M5` uniqueness repair is recorded as `D24` and lands on #251
+  (pushed at #251 head `da6081f`, 2026-12-26T01:15Z).
+- [x] (2026-12-26T01:25Z) Second assessment repair round on #249:
+  `INV-vocabulary` is scoped to runs with every boundary span enabled (`D25`),
+  and the classification acceptance criterion names the keys the companion test
+  checks, with the observed counts recorded in the note (`D26`). Statelet docs
+  gates pass on this commit.
 - [ ] `EP-M5` roadmap contract aligned with `mapsplice` (uniqueness repair
   pending on #251).
 - [ ] `EP-M6` mockup and benchmark recorded; owner decision `OD-9` recorded;
@@ -790,6 +795,11 @@ estimates here start from its actual figures, not its budgets.
   `Benchmark observations`. It also found the `empty_chunk` generator limit
   unreported (`D22`), the filtered-span caveat unscoped in `INV-presence`
   (`D23`), and the `EP-M5` gate check accepting duplicate task lines (`D24`).
+  On the new head the second reply accepted those three repairs and found
+  `INV-vocabulary` still unscoped under filtered spans (`D25`) and the
+  classification acceptance criterion claiming a non-zero count for every path
+  (`D26`). Evidence: assessment reply `8080994368`. Impact: `D25` and `D26`,
+  and the note's filtered-subscriber and classification observations.
 - Observation: `update_span_state` changes the mode on two paths
   (`record_open_span` sets `VerbatimFlush` on a split reopen, and
   `resolve_closed_span` sets the mode from `flush_mode_for`), but the published
@@ -1066,6 +1076,33 @@ estimates here start from its actual figures, not its budgets.
   one task line per gate, and the assessment found `.any(...)` accepts
   duplicates. `support.rs` stays within its line budget. Date/Author:
   2026-12-26, implementer, from the assessment finding on #251.
+- D25. Decision: scope `INV-vocabulary` to runs in which every boundary span is
+  enabled, matching `D23`. Under a subscriber that filters `update_span_state`
+  or `reopen_pending_span` while retaining an enabled ancestor,
+  `Span::current()` attributes that boundary's record to
+  `apply_continuation_chunk` (`AXIOM-tracing`), whose vocabulary holds none of
+  `still_open`, `closed_and_reopened`, or `ready_to_flush`; the vocabulary
+  property runs under the capture subscriber, and the outer-only subscriber
+  check asserts output equality only. Rationale: the published spike cannot
+  change the attribution without a refactor beyond a local helper (ADR 0009,
+  `OD-2`), and the property is stated over the supported observing
+  configuration. Rejected: claiming vocabulary membership under arbitrary
+  filtering without a test that enforces it. Date/Author: 2026-12-26,
+  implementer, from the assessment finding.
+- D26. Decision: align the classification acceptance criterion with what the
+  companion test checks.
+  `generated_cases_reach_every_boundary_and_update_outcome` requires non-zero
+  counts for `apply_continuation_chunk`, `update_span_state`, the three
+  `SpanStateUpdate` outcomes, and the width-triggered verbatim exit;
+  `reopen_pending_span` is counted but not required, and `empty_chunk`,
+  `no_pending_prefix`, and `already_closed` are reached only by their direct
+  return-path table rows. The plan's criterion and obligation text name those
+  keys, and the observed counts at the fixed seed are recorded in the note.
+  Rationale: the spike is frozen, and the direct table rows are the stated
+  guards for the generator-unreachable paths (`D22`). Rejected: claiming a
+  non-zero count for every return path, which the test does not check and the
+  generator cannot reach for `empty_chunk`. Date/Author: 2026-12-26,
+  implementer, from the assessment finding.
 
 ## Outcomes & retrospective
 
@@ -1324,8 +1361,14 @@ lines `mapsplice` recognizes, each with a number and a completion state.
   ancestor (`AXIOM-tracing`); strict attribution is not claimed for that case,
   and the filtered-subscriber check of `INV-noninterference` asserts output
   equality only.
-- `INV-vocabulary`: across arbitrary inputs, every recorded outcome is a member
-  of its boundary's closed label set.
+- `INV-vocabulary`: when every boundary span is enabled, across arbitrary
+  inputs, every recorded outcome is a member of its boundary's closed label
+  set. Under a subscriber that filters an inner boundary span while retaining
+  an enabled ancestor, `Span::current()` may attribute that boundary's record
+  to the ancestor (`AXIOM-tracing`), with an inner label such as `still_open`
+  outside the ancestor's vocabulary; the vocabulary claim is not made for that
+  case, and the filtered-subscriber check of `INV-noninterference` asserts
+  output equality only (`D25`).
 - `INV-noninterference`: for every input, the wrapper's output with a
   subscriber installed, including one that disables the inner spans, equals its
   output with no subscriber.
@@ -1407,21 +1450,30 @@ no parent, so those tests assert no parent.
   with and without a word joined to the closer, one that closes and reopens,
   and an over-wide continuation) with the wrap width as a generated parameter.
   Rationale: these hold over an open-ended input space. Oracle: the vocabulary
-  is stated independently of the code; non-interference compares against a run
-  under `Dispatch::none()`, which the 2.2.1 note showed must be explicit
-  because a process-global subscriber can otherwise leak in, and against a run
-  under a subscriber whose level filter disables the inner spans. Non-vacuity:
-  `proptest` has no built-in classification, so a companion test runs the same
-  strategy through a manual `TestRunner`, counts how many cases reached each
-  `SpanStateUpdate` outcome and the width-triggered path, and fails if any
+  is stated independently of the code, and is checked only under the capture
+  subscriber with every boundary span enabled; under the outer-only subscriber
+  an inner record can land on the enabled outer span with a label outside the
+  outer vocabulary, so that check asserts output equality only (`D25`).
+  Non-interference compares against a run under `Dispatch::none()`, which the
+  2.2.1 note showed must be explicit because a process-global subscriber can
+  otherwise leak in, and against a run under a subscriber whose level filter
+  disables the inner spans. Non-vacuity: `proptest` has no built-in
+  classification, so a companion test runs the same strategy through a manual
+  `TestRunner`, counts how many cases reached each counted boundary, each
+  `SpanStateUpdate` outcome, and the width-triggered path, and fails if any
   count is zero; adding an unlisted outcome label must fail the vocabulary
-  property for every path the generator reaches. The generator builds documents
-  from non-empty lines only and never produces an `empty_chunk`; that path is
-  guarded by the direct return-path table row instead. A negative control that
-  recorded an unlisted label on the `empty_chunk` path passed the vocabulary
-  property and failed `chunk_return_paths_record_the_field_set::case_4`, which
-  is recorded as the explicit exception in `D22` rather than a waived path.
-  Regression files are committed if `proptest` writes any.
+  property for every path the generator reaches. The counted keys are
+  `apply_continuation_chunk`, `update_span_state`, `update:still_open`,
+  `update:closed_and_reopened`, `update:ready_to_flush`, and the width-triggered
+  `emitted_verbatim` exit; `reopen_pending_span` is counted but not required,
+  and the direct-only paths are guarded by their return-path table rows
+  (`D26`). The generator builds documents from non-empty lines only and never
+  produces an `empty_chunk`; that path is guarded by the direct return-path
+  table row instead. A negative control that recorded an unlisted label on the
+  `empty_chunk` path passed the vocabulary property and failed
+  `chunk_return_paths_record_the_field_set::case_4`, which is recorded as the
+  explicit exception in `D22` rather than a waived path. Regression files are
+  committed if `proptest` writes any.
 - Obligation: `INV-preservation`. Method: the unchanged upstream suite,
   `make test` and `make verus`, at the base and at each new commit; and a
   mechanical comparison of the `trace!` invocations extracted from the three
@@ -1980,7 +2032,9 @@ Task 2.2.2 is done when all of these hold:
   after; each negative control in `Verification plan` was observed to fail and
   was reverted (the `empty_chunk` unlisted-label control fails its direct
   return-path table row rather than the vocabulary property; `D22`); the
-  classification test reports a non-zero count for every path.
+  classification test reports a non-zero count for each counted boundary, each
+  `SpanStateUpdate` outcome, and the width-triggered verbatim exit; the
+  direct-only paths are guarded by their return-path table rows (`D26`).
 - `git diff --stat <S4′> <T4>` shows no test or snapshot file, and the `trace!`
   comparison is identical.
 - The note passes `committed_state_name_notes_are_usable`, cites only full
