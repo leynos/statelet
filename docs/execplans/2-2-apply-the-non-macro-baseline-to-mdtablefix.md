@@ -523,6 +523,10 @@ estimates here start from its actual figures, not its budgets.
   and the classification acceptance criterion names the keys the companion test
   checks, with the observed counts recorded in the note (`D26`). Statelet docs
   gates pass on this commit.
+- [x] (2026-12-26T01:58Z) Third assessment repair round on #249: the
+  classification obligation and acceptance wording distinguish span counts from
+  case counts and name the required keys, matching the spike test (`D27`).
+  Statelet docs gates pass on this commit.
 - [ ] `EP-M5` roadmap contract aligned with `mapsplice` (uniqueness repair
   pending on #251).
 - [ ] `EP-M6` mockup and benchmark recorded; owner decision `OD-9` recorded;
@@ -799,7 +803,10 @@ estimates here start from its actual figures, not its budgets.
   `INV-vocabulary` still unscoped under filtered spans (`D25`) and the
   classification acceptance criterion claiming a non-zero count for every path
   (`D26`). Evidence: assessment reply `8080994368`. Impact: `D25` and `D26`,
-  and the note's filtered-subscriber and classification observations.
+  and the note's filtered-subscriber and classification observations. The third
+  reply accepted `D25` and `D26`'s key list but found the obligation still
+  spoke of "cases" rather than span counts, and the acceptance wording did not
+  name the required keys (`D27`). Evidence: assessment reply `8081803920`.
 - Observation: `update_span_state` changes the mode on two paths
   (`record_open_span` sets `VerbatimFlush` on a split reopen, and
   `resolve_closed_span` sets the mode from `flush_mode_for`), but the published
@@ -1103,6 +1110,20 @@ estimates here start from its actual figures, not its budgets.
   non-zero count for every return path, which the test does not check and the
   generator cannot reach for `empty_chunk`. Date/Author: 2026-12-26,
   implementer, from the assessment finding.
+- D27. Decision: make the classification obligation and acceptance wording
+  distinguish span counts from case counts and name the required keys exactly
+  as the spike test does. `record_counts` counts transition spans whose name is
+  a boundary or whose `update_span_state` outcome is one of the three update
+  labels; the width-triggered `emitted_verbatim` exit is a separate boolean
+  flag; the assertion list requires `apply_continuation_chunk`,
+  `update_span_state`, `update:still_open`, `update:closed_and_reopened`, and
+  `update:ready_to_flush`, together with the `emitted_verbatim` flag, and does
+  not require `reopen_pending_span`. Rationale: the previous wording said "how
+  many cases reached" and "fails if any count is zero", which overstates what
+  the frozen test does; the exception paragraph already states the limit.
+  Rejected: editing the published spike test to count cases (ADR 0009). This
+  supersedes the "speaks of cases" phrasing in `D26`; its key list stands.
+  Date/Author: 2026-12-26, implementer, from the assessment finding.
 
 ## Outcomes & retrospective
 
@@ -1459,21 +1480,25 @@ no parent, so those tests assert no parent.
   otherwise leak in, and against a run under a subscriber whose level filter
   disables the inner spans. Non-vacuity: `proptest` has no built-in
   classification, so a companion test runs the same strategy through a manual
-  `TestRunner`, counts how many cases reached each counted boundary, each
-  `SpanStateUpdate` outcome, and the width-triggered path, and fails if any
+  `TestRunner` and counts transition spans, not cases: the `record_counts`
+  helper increments a span count for each `is_transition()` span whose name is
+  a boundary or whose `update_span_state` outcome is one of the three update
+  labels, and a separate flag records whether any span carried the
+  width-triggered `emitted_verbatim` outcome. The test fails if any required
   count is zero; adding an unlisted outcome label must fail the vocabulary
   property for every path the generator reaches. The counted keys are
   `apply_continuation_chunk`, `update_span_state`, `update:still_open`,
   `update:closed_and_reopened`, `update:ready_to_flush`, and the width-triggered
   `emitted_verbatim` exit; `reopen_pending_span` is counted but not required,
   and the direct-only paths are guarded by their return-path table rows
-  (`D26`). The generator builds documents from non-empty lines only and never
-  produces an `empty_chunk`; that path is guarded by the direct return-path
-  table row instead. A negative control that recorded an unlisted label on the
-  `empty_chunk` path passed the vocabulary property and failed
-  `chunk_return_paths_record_the_field_set::case_4`, which is recorded as the
-  explicit exception in `D22` rather than a waived path. Regression files are
-  committed if `proptest` writes any.
+  (`D26`). These are span counts, and the required-key set matches the test's
+  assertion list; no case count is claimed. The generator builds documents from
+  non-empty lines only and never produces an `empty_chunk`; that path is
+  guarded by the direct return-path table row instead. A negative control that
+  recorded an unlisted label on the `empty_chunk` path passed the vocabulary
+  property and failed `chunk_return_paths_record_the_field_set::case_4`, which
+  is recorded as the explicit exception in `D22` rather than a waived path.
+  Regression files are committed if `proptest` writes any.
 - Obligation: `INV-preservation`. Method: the unchanged upstream suite,
   `make test` and `make verus`, at the base and at each new commit; and a
   mechanical comparison of the `trace!` invocations extracted from the three
@@ -2032,9 +2057,12 @@ Task 2.2.2 is done when all of these hold:
   after; each negative control in `Verification plan` was observed to fail and
   was reverted (the `empty_chunk` unlisted-label control fails its direct
   return-path table row rather than the vocabulary property; `D22`); the
-  classification test reports a non-zero count for each counted boundary, each
-  `SpanStateUpdate` outcome, and the width-triggered verbatim exit; the
-  direct-only paths are guarded by their return-path table rows (`D26`).
+  classification test reports a non-zero span count for the required keys
+  `apply_continuation_chunk`, `update_span_state`, `update:still_open`,
+  `update:closed_and_reopened`, `update:ready_to_flush`, and the width-triggered
+  `emitted_verbatim` exit, and does not require `reopen_pending_span` or count
+  cases; the direct-only paths are guarded by their return-path table rows
+  (`D26`).
 - `git diff --stat <S4′> <T4>` shows no test or snapshot file, and the `trace!`
   comparison is identical.
 - The note passes `committed_state_name_notes_are_usable`, cites only full
