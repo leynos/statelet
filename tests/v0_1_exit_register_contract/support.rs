@@ -106,13 +106,11 @@ fn row_from_line(line: &str, line_number: usize) -> Result<Option<Row>, ParseErr
     }))
 }
 /// Identifies a structural table row rather than an exit-register data row.
-fn is_structural_row(cells: &[&str]) -> bool {
-    is_register_header(cells) || is_register_divider(cells)
-}
+fn is_structural_row(c: &[&str]) -> bool { is_register_header(c) || is_register_divider(c) }
+/// The exact exit-register header row.
+const REGISTER_HEADER: [&str; 5] = ["B1 verdict", "B2 verdict", "Exit", "Gate", "Reachable"];
 /// Identifies the exact exit-register header row.
-fn is_register_header(cells: &[&str]) -> bool {
-    cells == ["B1 verdict", "B2 verdict", "Exit", "Gate", "Reachable"]
-}
+fn is_register_header(c: &[&str]) -> bool { c == REGISTER_HEADER }
 /// Identifies a five-cell divider whose cells are each made entirely of hyphens.
 fn is_register_divider(cells: &[&str]) -> bool {
     cells.iter().all(|cell| {
@@ -157,7 +155,7 @@ pub(super) fn check_totality(rows: &[Row]) -> Result<(), String> {
 }
 /// Rejects four rows with a duplicate pair; for example, Falsified/Held appears twice.
 fn check_ambiguous_four_row_register(rows: &[Row]) -> Result<(), String> {
-    let duplicate = verdict_combinations().into_iter().rfind(|(b1, b2)| {
+    let duplicate = VERDICT_COMBINATIONS.into_iter().rfind(|(b1, b2)| {
         rows.iter()
             .filter(|row| row.b1 == *b1 && row.b2 == *b2)
             .count()
@@ -173,7 +171,7 @@ fn check_ambiguous_four_row_register(rows: &[Row]) -> Result<(), String> {
 }
 /// Rejects absent verdict pairs; for example, a missing Held/Held pair fails first.
 fn check_missing_verdict_combination(rows: &[Row]) -> Result<(), String> {
-    let missing = verdict_combinations()
+    let missing = VERDICT_COMBINATIONS
         .into_iter()
         .rfind(|(b1, b2)| !rows.iter().any(|row| row.b1 == *b1 && row.b2 == *b2));
     if let Some((b1, b2)) = missing {
@@ -207,10 +205,7 @@ pub(super) fn check_dominance(rows: &[Row]) -> Result<(), String> {
             row.b1, row.b2, row.exit
         ));
     }
-    if let Some(row) = rows
-        .iter()
-        .find(|row| is_unreachable_dominance_row(row) && row.reachable)
-    {
+    if let Some(row) = rows.iter().find(|row| is_unreachable(row) && row.reachable) {
         return Err(format!(
             "docs/adrs/adr-0003-record-the-v0-1-exit-register.md: {:?}/{:?} must be marked \
              unreachable. Repair: set its Reachable cell to no.",
@@ -219,7 +214,7 @@ pub(super) fn check_dominance(rows: &[Row]) -> Result<(), String> {
     }
     if let Some(row) = rows
         .iter()
-        .find(|row| !is_unreachable_dominance_row(row) && !row.reachable)
+        .find(|row| !is_unreachable(row) && !row.reachable)
     {
         return Err(format!(
             "docs/adrs/adr-0003-record-the-v0-1-exit-register.md: {:?}/{:?} must be marked \
@@ -279,7 +274,7 @@ pub(super) fn check_gate_bindings(rows: &[Row], adr: &str, roadmap: &str) -> Res
     check_gate_tasks(adr, roadmap)?;
     check_row_gates(rows)
 }
-/// Resolves each ADR gate; for example, G2 must retain task 3.1.3.
+/// Resolves each ADR gate exactly once; for example, G2 must retain task 3.1.3.
 fn check_gate_tasks(adr: &str, roadmap: &str) -> Result<(), String> {
     for (gate, task) in GATES {
         if gate_task(adr, gate).as_deref() != Some(task) {
@@ -291,10 +286,17 @@ fn check_gate_tasks(adr: &str, roadmap: &str) -> Result<(), String> {
         // `mapsplice` writes either mark before the number, so the contract accepts both.
         let prefixes = [format!("- [ ] {task}. "), format!("- [x] {task}. ")];
         let found = |line: &str| prefixes.iter().any(|p| line.trim_start().starts_with(p));
-        if !roadmap.lines().any(found) {
+        let matches = roadmap.lines().filter(|line| found(line)).count();
+        if matches == 0 {
             return Err(format!(
                 "docs/roadmap.md: task {task} is absent. Repair: restore the task, or update ADR \
                  0003's gate table if the roadmap was renumbered."
+            ));
+        }
+        if matches > 1 {
+            return Err(format!(
+                "docs/roadmap.md: task {task} must appear exactly once, found {matches}. Repair: \
+                 keep one task line."
             ));
         }
     }
@@ -329,9 +331,7 @@ const fn required_row_gate(row: &Row) -> &'static str {
     }
 }
 fn fold_whitespace(text: &str) -> String { text.split_whitespace().collect::<Vec<_>>().join(" ") }
-fn is_unreachable_dominance_row(row: &Row) -> bool {
-    row.b1 == Verdict::Falsified && row.b2 == Verdict::Held
-}
+fn is_unreachable(r: &Row) -> bool { (r.b1, r.b2) == (Verdict::Falsified, Verdict::Held) }
 fn quoted_clauses(adr: &str) -> Result<Vec<String>, String> {
     let Some((_, after_heading)) = adr.split_once("## Evidence the register preserves") else {
         return Err(
@@ -388,11 +388,9 @@ fn has_table_bet(design: &str, bet: &str) -> bool {
             })
         })
 }
-const fn verdict_combinations() -> [(Verdict, Verdict); 4] {
-    [
-        (Verdict::Falsified, Verdict::Falsified),
-        (Verdict::Falsified, Verdict::Held),
-        (Verdict::Held, Verdict::Falsified),
-        (Verdict::Held, Verdict::Held),
-    ]
-}
+const VERDICT_COMBINATIONS: [(Verdict, Verdict); 4] = [
+    (Verdict::Falsified, Verdict::Falsified),
+    (Verdict::Falsified, Verdict::Held),
+    (Verdict::Held, Verdict::Falsified),
+    (Verdict::Held, Verdict::Held),
+];

@@ -292,11 +292,15 @@ together when `make test` reports deliberate document drift.
 Each ADR 0003 gate binds a roadmap task by its number, and that task may be
 open or completed. The binding stays numeric because ADR 0003's gate table
 states task numbers and the roadmap calls its numbers stable identifiers, so a
-renumbering that strands a gate must fail loudly. A completed gate task is not
-a failure: a gate task is completed when its decision is recorded, and the
-contract reads the checklist mark `- [ ]` or `- [x]` before the number.
-Complete roadmap tasks with `mapsplice complete`, which writes the `- [x]` mark
-and keeps the task's number in place.
+renumbering that strands a gate must fail loudly. The roadmap must hold exactly
+one task line with the bound number, and a duplicate fails the contract. A
+completed gate task is not a failure: a gate task is completed when its
+decision is recorded, and the contract reads the checklist mark `- [ ]` or
+`- [x]` before the number. Complete roadmap tasks with `mapsplice complete`,
+which writes the `- [x]` mark and keeps the task's number in place. The gate
+mutation tests build their fixtures from a controlled roadmap, so they keep
+testing absence, renumbering, and duplication after a live gate task is
+completed.
 
 The contract test keeps `googletest` and `pretty_assertions` test-only. It uses
 `googletest` for matcher-based assertions that identify the affected verdict
