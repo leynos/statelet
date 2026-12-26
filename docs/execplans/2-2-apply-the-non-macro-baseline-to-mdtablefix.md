@@ -536,10 +536,17 @@ estimates here start from its actual figures, not its budgets.
   classification paragraph now aligns with `D28`, calling `emitted_verbatim` a
   boolean flag and naming the span-count keys (`D29`). Statelet docs gates pass
   on this commit.
-- [ ] `EP-M5` roadmap contract aligned with `mapsplice` (uniqueness repair
-  pending on #251).
+- [x] (2026-12-26T06:35Z) `EP-M5` reader audit and footnote check recorded
+  under `Artefacts and notes`; `D30` records the #251 code-churn deviation (171
+  lines against 150). PR #251 is approved and clean at `7f82e90`; its formal
+  CodeRabbit review is queued (`comenq` `925943e3`).
+- [ ] `EP-M5` roadmap contract aligned with `mapsplice` (PR #251 at `7f82e90`
+  approved and clean; awaiting the formal CodeRabbit review and merge; reader
+  audit recorded below).
 - [ ] `EP-M6` mockup and benchmark recorded; owner decision `OD-9` recorded;
-  the 2.2.3 note and guides updated; roadmap 2.2.3 completed.
+  the 2.2.3 note and guides updated; roadmap 2.2.3 completed. The note is
+  prepared on branch `2-2-6-phase-2-exit-decision` at `b648a5a`, nothing
+  opened, awaiting `OD-9`.
 
 ## Surprises & discoveries
 
@@ -1165,6 +1172,28 @@ estimates here start from its actual figures, not its budgets.
   the spike test does not. Rejected: leaving the note's wording inconsistent
   with the corrected plan. Date/Author: 2026-12-26, implementer, from the
   assessment finding.
+- D30. Decision: record the code-churn tolerance breach on PR #251 (`EP-M5`)
+  as a deviation for the owner, and continue. Measured with
+  `git diff --numstat 5964599 7f82e90` on the PR's three commits:
+  `tests/v0_1_exit_register_contract.rs` +98/−13 (111) and
+  `tests/v0_1_exit_register_contract/support.rs` +29/−31 (60) total 171 code
+  lines against the 150-line per-pull-request limit. The other categories stay
+  inside their limits: 4 files against 14, 16 documentation lines against 950,
+  0 configuration lines, 0 `src/` lines, and `support.rs` did not grow
+  (`support.rs` went from 398 to 396 lines; the contract test file is at 400
+  lines). Rationale: the excess is the test restructuring that CodeScene's
+  String Heavy Function Arguments finding on `da6081f` forced (`7f82e90` moved
+  25 lines in the contract test and dropped the two string-taking helpers),
+  plus the controlled-roadmap fixture `da6081f` added so the gate mutation
+  tests keep working after a gate task is completed; the commits are pushed and
+  were not rewritten. PR #251's body says `support.rs` is 398 lines "before and
+  after"; measured, it is 398 at `5964599` and `dfb0f4c` and 396 at `da6081f`
+  and `7f82e90`. The owner question dialog was unavailable in this session, so
+  the deviation is recorded here for the owner's disposition. Rejected:
+  reverting the CodeScene repair (leaves the hosted CodeScene review red) and
+  trimming tests (weakens the absent, renumbered, and duplicated gate-task
+  rejections). Date/Author: 2026-12-26, implementer, on measuring the
+  pull-request diff.
 
 ## Outcomes & retrospective
 
@@ -2575,6 +2604,66 @@ lines (headroom to the 70-line lint limit): B and P apply 22 (48), reopen 41
 reopen 50 (20), `apply_span_update` 33 (37), update 24 (46). File lines:
 `continuation.rs` 302 / 318 / 383 / 384 and `span_state.rs` 200 / 201 / 225 /
 226 for B, P, F, and C.
+
+### `EP-M5` reader audit and footnote check
+
+Run 2026-12-26 UTC with `mapsplice` 0.1.0 over the roadmap at three revisions:
+`docs/roadmap.md` on PR #249's branch `1c697df` (2.2.1 and 2.2.2 ticked),
+`origin/main` `5c7ef43` (2.2.1 ticked, 2.2.2 open), and PR #251's `7f82e90`
+(2.2.1 and 2.2.2 open, as its base `5964599` predates #250). All three audit
+runs give the same result for the gate tasks and for Reader B's 52-task
+comparison. The script `/tmp/ep-m5-audit/audit.py` reimplements the three
+readers from the test sources: Reader A is `check_gate_tasks` in
+`tests/v0_1_exit_register_contract/support.rs`, which trims leading whitespace
+and matches either checklist mark (`- [ ]` or `- [x]`) before the task number
+and a `.`; Reader B is `record_from_line` in
+`tests/state_name_consumption_contract/roadmap.rs`; Reader C is `task_status` in
+`tests/macro_cost_note_contract.rs`. The comparison is against this command:
+`MAPSPLICE_IN_PLACE=false mapsplice export <roadmap>`.
+
+```plaintext
+$ python3 -I /tmp/ep-m5-audit/audit.py docs/roadmap.md
+mapsplice exported 52 tasks
+Reader B (StateName) matched 52 tasks
+  gate 2.2.3: mapsplice=open readerA=open readerB=open
+  gate 3.1.3: mapsplice=open readerA=open readerB=open
+  gate 4.3.1: mapsplice=open readerA=open readerB=open
+Reader B vs mapsplice differences: []
+Reader B tasks absent from mapsplice export: []
+  macro-cost 4.2.2: mapsplice=open readerC=open readerB=open
+  macro-cost 4.3.1: mapsplice=open readerC=open readerB=open
+```
+
+The scratch copy was made from #249's live roadmap with
+`MAPSPLICE_IN_PLACE=false mapsplice complete --suffix "(done)" scratch.md 3.1.3`;
+its diff is one task line,
+`- [ ] 3.1.3. Decide whether the runtime/conventions crate earns publication.`
+becoming the same line as `- [x]` with `(done).` wrapped onto the next line.
+The same audit on the scratch copy reports
+`gate 3.1.3: mapsplice=done readerA=done readerB=done` and the other two gates
+open in all three, with no differences and no absent tasks. All three readers
+agree with `mapsplice` on the live document and on the scratch completion, so
+none was changed.
+
+Footnote check, with the files in `/tmp/ep-m5-audit/`: `footnote-check.md`,
+just written with the plan's exact content (`- [ ] 1.1.1. Task.[^1]` plus
+`[^1]: Ref.`), exports with rc 0 and completes with rc 0 to the `- [x]` line,
+and the completed output exports with rc 0. `fn2.md` (the task title and a
+sub-bullet each carrying a footnote) and `fn3.md` (footnotes with no trailing
+period) likewise export and complete with rc 0. `mapsplice` therefore accepts
+footnotes, and the exception was removed from
+`docs/documentation-style-guide.md` on #251.
+
+Spacing variants, run on copies of the live roadmap. A plain tick and `- [X]`
+export with `3.1.3` done; a tab between `]` and the number exports with `3.1.3`
+open, but neither Reader A nor Reader B matches it (Reader B matched 51 of 52
+tasks); two spaces after `]` make `mapsplice export` fail with rc 1
+(`invalid_roadmap`: "roadmap task lists cannot mix numbered checklist items
+with ordinary bullet items"). The live roadmap and `mapsplice complete`'s
+output both use the single-space form every reader matches. The tab and `[X]`
+disagreements are recorded as a finding; the audit's subject is the live
+roadmap and a `mapsplice complete` completion, on which all three readers
+agree, so no reader was changed.
 
 ## Interfaces and dependencies
 
