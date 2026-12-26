@@ -262,3 +262,14 @@ record's name and its cross-references follow the new pattern.
 [^1]: Leon Heuer, Falk Woldmann Lu, and Jan Haase, "Functional State Machines in
     Rust: Typestate and Newtype Patterns (Experience Report)", FUNARCH '26,
     2026, <https://doi.org/10.1145/3830438.3830958>.
+
+### 2026-12-26: event label syntax settled; representation decision unchanged
+
+The owner's design direction of 2026-12-26 (recorded as `OD-10` in the 2.2
+ExecPlan) settles the candidate macro's event syntax as `event = <expression>`
+with a low-cardinality class projected through the proposed `TransitionLabel`
+helper (or a bare `&'static str` label). This record's requirement that
+`event(...)` must name a stable semantic class rather than capture raw input is
+unchanged; only the call-style spelling in this proposed record is superseded by
+`docs/design.md` §6.3. The after-state, outcome-name, and identifier questions
+remain proposed and open.

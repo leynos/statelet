@@ -85,84 +85,39 @@ are in `Context and orientation`. Wyvern and scrutineer are agent roles on the
 owner's host: Wyvern does read-only reconnaissance, and scrutineer runs the
 repository gates and reports their logs.
 
-## Illustration: one boundary in three forms
+## Illustration: three boundaries in four forms
 
-The owner directed (`OD-7`) that the proposed `#[statelet::transition]`
-attribute is not built in this step, and that its difference from the
-conventions is shown by a *non-functioning mockup* applied to the same code. A
-mockup here means source text that has never been compiled: no such macro
-exists, and its argument grammar is only sketched in design §6. The three
-listings below show `update_span_state` from
-`src/wrap/continuation/span_state.rs`. The first is the code on `mdtablefix`
-`main` today. The second is the form the conventions arm (commit T4) is
-expected to take, following the published 2.2.1 spike. The third is the mockup.
-Labels were provisional until `EP-M0` fixed them (`D15`).
+The owner directed (`OD-7`, revised by `OD-10`) that the proposed
+`#[statelet::transition]` attribute is not built in this step, and that its
+difference from the conventions is shown by a *non-functioning mockup* applied
+to the same code. A mockup here means source text that has never been compiled:
+no such macro exists. The revised attribute grammar and defaults are in design
+§§6.3, 7, and 8 and in `D31` to `D35`; the complete four-form comparison of all
+three boundaries (`apply_continuation_chunk`, `update_span_state`, and
+`reopen_pending_span`) is in the 2.2.3 note, with the original undecorated
+code, handwritten structured tracing, Statelet conventions, and the proposed
+macro, each in a single listing.
 
-The undecorated baseline (in all three listings the `OpenSpan` literal is
-condensed to one line; nothing else differs from the source):
-
-```rust
-pub(super) fn update_span_state(
-    continuation: &str,
-    continuation_offset: usize,
-    pending: &mut PendingPrefix,
-) -> SpanStateUpdate {
-    let chunk = ContinuationChunk::new(continuation, continuation_offset);
-    let raw_fence = pending.open_fence_len.unwrap_or(0);
-    match scan_continuation_span_state(continuation, raw_fence) {
-        Some(new_fence) if new_fence > 0 => {
-            record_open_span(chunk, OpenSpan { raw: raw_fence, new: new_fence }, pending);
-            SpanStateUpdate::StillOpen
-        }
-        _ => resolve_closed_span(chunk, raw_fence, pending),
-    }
-}
-```
-
-The conventions baseline, using ordinary `tracing` with Statelet's trait and
-field constants:
+The revised attribute for a fallible transition is two arguments:
 
 ```rust
-#[tracing::instrument(
-    level = "trace",
-    skip_all,
-    fields(
-        {fields::TRANSITION_NAME} = "update_span_state",
-        {fields::TRANSITION_STATE_BEFORE} = pending.continuation_mode.state_name(),
-        {fields::TRANSITION_EVENT} = "chunk_joined",
-        {fields::TRANSITION_OUTCOME} = tracing::field::Empty,
-    )
-)]
-pub(super) fn update_span_state(
-    continuation: &str,
-    continuation_offset: usize,
-    pending: &mut PendingPrefix,
-) -> SpanStateUpdate {
-    let chunk = ContinuationChunk::new(continuation, continuation_offset);
-    let raw_fence = pending.open_fence_len.unwrap_or(0);
-    let update = match scan_continuation_span_state(continuation, raw_fence) {
-        Some(new_fence) if new_fence > 0 => {
-            record_open_span(chunk, OpenSpan { raw: raw_fence, new: new_fence }, pending);
-            SpanStateUpdate::StillOpen
-        }
-        _ => resolve_closed_span(chunk, raw_fence, pending),
-    };
-    Span::current().record(fields::TRANSITION_OUTCOME, update.outcome_label());
-    update
-}
-```
-
-The mockup of the proposed attribute:
-
-```rust
-// MOCKUP: never compiled. No `statelet::transition` macro exists, and the
-// `outcome(...)` argument is invented here for illustration.
 #[statelet::transition(
-    state(pending.continuation_mode),
-    event("chunk_joined"),
-    infallible,
-    outcome(SpanStateUpdate::outcome_label),
-    tracing(level = "trace")
+    state = self.mode,
+    event = event,
+)]
+fn handle_line(&mut self, event: Event) -> Result<Decision, Error> {
+    // Existing implementation.
+}
+```
+
+For an infallible transition with an explicit outcome projection, the
+straightforward `update_span_state` boundary reads:
+
+```rust
+#[statelet::transition(
+    state = pending.continuation_mode,
+    event = "chunk_joined",
+    outcome = SpanStateUpdate::outcome_label,
 )]
 pub(super) fn update_span_state(
     continuation: &str,
@@ -173,7 +128,14 @@ pub(super) fn update_span_state(
     let raw_fence = pending.open_fence_len.unwrap_or(0);
     match scan_continuation_span_state(continuation, raw_fence) {
         Some(new_fence) if new_fence > 0 => {
-            record_open_span(chunk, OpenSpan { raw: raw_fence, new: new_fence }, pending);
+            record_open_span(
+                chunk,
+                OpenSpan {
+                    raw: raw_fence,
+                    new: new_fence,
+                },
+                pending,
+            );
             SpanStateUpdate::StillOpen
         }
         _ => resolve_closed_span(chunk, raw_fence, pending),
@@ -181,15 +143,16 @@ pub(super) fn update_span_state(
 }
 ```
 
-Both annotated forms still need the same two local helpers, which neither
-listing shows: an implementation of `statelet::StateName` for
-`ContinuationMode`, and a function mapping each `SpanStateUpdate` variant to an
-outcome label. The mockup's visible difference is therefore narrow. The field
-names disappear from the call site, the function body returns to the
-undecorated text, and the handwritten `record` call goes away. The trace a
-subscriber sees is meant to be identical: ADR 0010 requires the macro form to
-stay byte-identical to the plain form. What the mockup cannot show is listed in
-`Benchmark protocol`, so the comparison does not flatter it.
+The mockup moves the transition name to the annotated function's identifier,
+defaults the level to `TRACE`, and captures no arguments (`skip_all`). The
+`reopen_pending_span` mockup uses the same shape with a small `bool`
+projection. The unit-returning `apply_continuation_chunk` keeps three
+early-return outcomes as explicit records because its return value cannot
+distinguish them; `D35` binds the span handle with `span = transition_span` and
+records through the companion `statelet::record!` helper so a filtered inner
+span cannot misattribute a late record. The 2.2.3 note shows the complete body
+for each credible explicit-outcome approach and reports residual
+instrumentation without ellipses.
 
 ## Reconciliation with the current tree
 
@@ -303,6 +266,17 @@ answered at `EP-M6`.
 - `OD-9` (at `EP-M6`): supply the two pending 2.2.1 readings and the matching
   continuation reading, or waive them on the record; then decide `G1`. The
   implementer prepares evidence and a recommendation and does not decide.
+- `OD-10` (2026-12-26): the owner's design direction "simplify the transition
+  attribute and commit to sensible defaults". The candidate attribute is
+  `#[statelet::transition(state = <expr>, event = <expr>)]` with optional
+  `outcome = <projection>`, `error = <projection>`, bare `fallible` or
+  `infallible`, `name = "..."`, `level = ...`, and `span = <ident>`. Defaults:
+  TRACE, the annotated function name, `skip_all`, fallibility inferred
+  syntactically, `StateName` state naming, automatic error instrumentation for
+  supported fallible returns, and explicit outcome projection. The direction
+  does not waive the macro admission gate and does not authorize building or
+  publishing `statelet-macros`; the `G1` decision remains `OD-9` (`D31` to
+  `D36`).
 
 Two further directions were given with those answers. The roadmap validation
 machinery must align with the structure `leynos/mapsplice` requires, without
@@ -547,6 +521,13 @@ estimates here start from its actual figures, not its budgets.
   the 2.2.3 note and guides updated; roadmap 2.2.3 completed. The note is
   prepared on branch `2-2-6-phase-2-exit-decision` at `b648a5a`, nothing
   opened, awaiting `OD-9`.
+- [x] (2026-12-26T10:00Z) Owner direction `OD-10` recorded in `D31` to `D36`,
+  `## Owner decisions`, `## Illustration`, `EP-M6`, and this revision note. The
+  candidate attribute grammar and defaults are reconciled across
+  `docs/design.md`, `docs/terms-of-reference.md`, `docs/context.md`,
+  `docs/roadmap.md`, ADRs 0002/0007/0008/0010, the observability companion
+  documents, and the 2.2.3 note. No proc macro, runtime API change, or
+  dependency change is made.
 
 ## Surprises & discoveries
 
@@ -1194,6 +1175,93 @@ estimates here start from its actual figures, not its budgets.
   trimming tests (weakens the absent, renumbered, and duplicated gate-task
   rejections). Date/Author: 2026-12-26, implementer, on measuring the
   pull-request diff.
+
+- D31. Decision: adopt the owner's 2026-12-26 design direction for the
+  candidate `#[statelet::transition]` attribute, and reconcile the design,
+  terms of reference, ADRs, roadmap, active plan, and 2.2.3 note to one API.
+  The attribute takes `key = expression` arguments: required `state = <expr>`
+  and `event = <expr>`; optional `outcome = <projection>`,
+  `error = <projection>`, bare `fallible` or `infallible` overrides,
+  `name = "…"`, `level = ...`, and `span = <ident>`; defaults are TRACE, the
+  annotated function name, `skip_all`, `StateName` state naming, fallibility
+  inferred from the return shape, and error instrumentation only for supported
+  fallible returns. Rationale: the direction removes restatement of information
+  the macro can establish, keeps the common case to two arguments, and settles
+  event-label and fallibility questions the earlier design deferred. Rejected:
+  keeping the `state(...)`/`event(...)` call grammar, requiring
+  `tracing(level = "trace")`, `infallible`, or the transition name on every
+  use, and `check_return` as a hard syntactic gate. Date/Author: 2026-12-26,
+  implementer, from the owner's direction.
+- D32. Decision: keep the outcome decision explicit. `outcome = <projection>`
+  is the only way the macro records `transition.outcome`; it accepts a path or
+  closure called on a shared borrow of the returned value, and is omitted
+  rather than guessed where the return value cannot distinguish domain outcomes
+  (ADR 0010). Projected outcomes are recorded on values returned through `?`
+  and early `return` by a private `__statelet_inner` function with the same
+  generics and signature, which preserves borrowing returns; a closure wrapper
+  is rejected because rustc rejects returning a borrow of a captured
+  `&mut self` from an `FnMut` closure (E0502). Rationale: the inner function
+  preserves control flow, ownership, borrowing, and calling convention; closure
+  wrapping silently breaks valid signatures. Rejected: type-directed outcome
+  inference and closure wrapping. Date/Author: 2026-12-26, implementer.
+- D33. Decision: fallibility is inferred syntactically from visible
+  `Result<T, E>`, `std::result::Result<T, E>`, and `core::result::Result<T, E>`
+  paths, including absolute paths; a visible `Infallible` error type, implicit
+  or explicit unit, and ordinary non-`Result` returns need no error
+  instrumentation; opaque returns omit automatic error instrumentation unless
+  an override is supplied. `fallible` is the only supported error-path
+  interception form; its generated `Ok`/`Err` match lets rustc accept an alias
+  of `Result`, and contradictory overrides are compile errors with spans on the
+  attribute. Rationale: syntactic inference covers the common case without
+  trait bounds, and the explicit override carries the rest. Rejected:
+  `check_return`, and type-directed inference (no stable specialization;
+  coherence and bounds rejected in the 2.2 design probe). Date/Author:
+  2026-12-26, implementer.
+- D34. Decision: add a candidate runtime label trait (`TransitionLabel` in
+  the design, not implemented in this plan) for macro state and event
+  labelling: blanket `impl<T: StateName + ?Sized> TransitionLabel for T`
+  returning `Some(self.state_name())`, plus `Option<&T>`, `&'static str`, and
+  `Option<&'static str>`, resolving by method call in the same crate and
+  downstream. An event type that is not a state implements `TransitionLabel`
+  directly for its low-cardinality class, and a literal label uses the
+  `&'static str` impl. Rationale: `apply_continuation_chunk` has a conditional
+  state, and a single macro argument must accept `StateName` states,
+  `&'static str` labels, and `Option<&T>` without a second syntax. The four
+  impls coexist in the defining crate; a downstream local trait with blanket
+  `T: StateName` and `Option<&T>` fails E0119, so the trait must live in
+  `statelet`. Rejected: requiring every consumer to write `.state_name()` and
+  `map` by hand, and per-call label overrides. Date/Author: 2026-12-26,
+  implementer.
+- D35. Decision: bind the macro's span handle for explicit late records.
+  `span = <ident>` makes the span available in the body, and the companion
+  `statelet::record!` macro (a `macro_rules!` helper in the runtime crate, not
+  a proc macro) records `transition.outcome`, `transition.error`, or any
+  contracted field through that handle. Rationale: a late record through
+  `Span::current()` can land on an enabled enclosing span when the subscriber
+  disables the inner boundary; a disabled boundary's own handle is a no-op
+  because `Span::record` checks its metadata, which never reaches the parent.
+  Date/Author: 2026-12-26, implementer.
+- D36. Decision: record the direction as `OD-10` in `## Owner decisions`,
+  revise `## Illustration` to the four-form comparison, and update `EP-M6` to
+  the revised note structure. The macro admission gate is unchanged: nothing is
+  implemented or published, `statelet-macros` does not exist, and `G1` remains
+  the owner's decision. Rationale: the direction settles ergonomics and
+  defaults, not admission. Date/Author: 2026-12-26, implementer, from the
+  owner's direction.
+- D37. Decision: record the documentation-churn tolerance breach for PR #249
+  as a deviation for the owner, and continue. Measured with
+  `git diff --numstat "$(git merge-base origin/main HEAD)" -- . ':(exclude)docs/execplans/'`
+  after the owner direction reconciliation: 14 distinct non-ExecPlan files and
+  969 churn lines against the 950-line documentation limit; before this change
+  the branch measured 480 lines. The excess is 19 lines, caused by the
+  owner-directed rewrite of design §§6.3, 7, 8, 9.2, 11.1, 11.3, 11.4, 13.8,
+  and 14, the three new glossary terms, the roadmap task updates, dated ADR
+  amendments, and the observability companion alignment. Code and configuration
+  lines are unchanged (0), and the 14-file count equals the limit. Rationale:
+  the owner direction explicitly requires reconciling all listed documents to
+  one API; trimming the reconciliation to fit the old budget would leave
+  contradictory guidance. Rejected: omitting the ADR amendments or glossary
+  terms. Date/Author: 2026-12-26, implementer, on measuring the diff.
 
 ## Outcomes & retrospective
 
@@ -1935,22 +2003,49 @@ second implementation pull request.
 
 ### `EP-M6` the mockup, the benchmark, and the Phase 2 exit decision
 
-Assigned: `REQ-three-arm`, `REQ-exit`, `GAP-mockup`, `D12`, `D13`. Write the
-mockup as a patch over T4 covering all three boundaries. Apply it in a scratch
-checkout only, record `git diff --numstat`, and discard the checkout; do not
-build it. Fill M's column of `Benchmark protocol`, marking each predicted cell.
+Assigned: `REQ-three-arm`, `REQ-exit`, `GAP-mockup`, `D12`, `D13`, `OD-10`.
+Write the mockup as a patch over T4 covering all three boundaries, using the
+revised grammar (`state = <expr>`, `event = <expr>`, explicit `outcome =` or
+`span =`), TRACE default, function-name default, and explicit fallibility only
+where needed. Apply it in a scratch checkout only, record `git diff --numstat`,
+and discard the checkout; do not build it. Fill M's column of
+`Benchmark protocol`, marking each predicted cell.
 
-Prepare `docs/validation-notes/2.2.3-phase-2-exit.md`, unmarked (`D7`). It
-holds: the arms and their SHAs; the three forms of each boundary, with the
-mockup blocks labelled; the benchmark tables with the command behind every
-observed cell; the costs the mockup cannot show; the build-time and size
-samples with the same-code control; the design §13.7 test stated as a question
-(do `StateName`, the field constants, and local helpers add more than a little
-over plain `#[tracing::instrument]`?) with the evidence for and against; the
-status of ADR 0010's prototype (not built; its continuation run remains owed if
-the decision is to continue); the implementer's recommendation, labelled as
-such; and a `Decision` section left for the owner. Present it and stop for
-`OD-9`. If no answer comes, stop here; nothing is opened as a pull request.
+Prepare `docs/validation-notes/2.2.3-phase-2-exit.md`, unmarked (`D7`). Its
+first section is a concise comparison in Simplified Technical English, readable
+in five minutes by a competent Rust developer. For each of the three functions
+(`apply_continuation_chunk`, `update_span_state`, `reopen_pending_span`) it
+shows four code listings: the original undecorated implementation, handwritten
+structured tracing, Statelet conventions and constants, and the proposed macro
+implementation. Supporting helpers appear beside the code they serve; no
+listing uses ellipses. A compact comparison table covers attribute lines,
+handwritten recording sites, additional helper functions, repeated field names,
+repeated outcome labels, required developer-supplied arguments, diagnostic
+information gained or lost, changes required when a new return path is
+introduced, and omissions the compiler or tests cannot detect. Measured results
+are separated from predictions: a non-compiling mock-up establishes neither
+compilation cost, diagnostic quality, nor semantic correctness.
+
+The unit-returning `apply_continuation_chunk` has several semantically distinct
+exit paths the return value cannot distinguish. The note evaluates practical
+explicit-outcome approaches, including a small companion macro or helper, shows
+the complete resulting body for each credible approach, and accounts for the
+attribution fault when a filtered inner span lets a late `Span::current()`
+record land on the enclosing span. It evaluates the cost of changing the
+production return type explicitly rather than requiring it.
+
+After that section, the supporting sections hold the arms and their SHAs, the
+full mockup patch, the benchmark tables with the command behind every observed
+cell, the costs the mockup cannot show, the build-time and size samples with
+the same-code control, the design §13.7 test stated as a question (do
+`StateName`, the field constants, and local helpers add more than a little over
+plain `#[tracing::instrument]`?) with evidence for and against, the status of
+ADR 0010's prototype (not built; its continuation run remains owed if the
+decision is to continue), the implementer's recommendation, labelled as such,
+and a `Decision` section left for the owner. Commit inventories, hashes,
+detailed benchmark procedures, and reproduction instructions move to
+appendices. Present it and stop for `OD-9`. If no answer comes, stop here;
+nothing is opened as a pull request.
 
 Once the owner decides, record the decision string and the readings in the note
 and complete roadmap 2.2.3 with `mapsplice complete`, in one commit. Update
@@ -2740,3 +2835,13 @@ its message; no item is added, moved, or exported. Statelet gains no dependency.
   kept beside it (`D13`). Remaining work is smaller in Statelet and larger in
   the 2.2.3 note; the upstream spike is unchanged. Implementation has not
   started.
+- 2026-12-26 (revision 4): owner direction `OD-10` applied. The candidate
+  attribute grammar becomes `key = expression` (`state = ...`, `event = ...`,
+  optional `outcome = ...`, `error = ...`, `fallible`/`infallible`, `name`,
+  `level`, `span`) with TRACE, function-name, `skip_all`, syntactic fallibility
+  inference, `StateName` state naming, and explicit outcome projection as
+  defaults. `D31` to `D36` record the decisions, `OD-10` records the direction,
+  the illustration now shows the revised form, and `EP-M6` rewrites the 2.2.3
+  note around a four-form comparison and explicit-outcome approaches. The macro
+  admission gate is unchanged: no proc macro is built, `statelet-macros` does
+  not exist, and `G1` remains `OD-9`.

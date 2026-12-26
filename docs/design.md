@@ -62,8 +62,8 @@ publishing a macro API.
   that a macro can remove without hiding control flow.
 - Generate transition-specific observability only when the relevant feature is
   enabled.
-- Treat fallibility declarations as descriptive in the first macro slice, with
-  optional syntactic checking only where the diagnostic is reliable.
+- Infer fallibility from conventional return shapes in the first macro slice,
+  with explicit `fallible` and `infallible` overrides where the shape is opaque.
 - Keep branch logic, state mutation, event modelling, and domain errors in
   user code.
 - Keep dependency topology acyclic and checked in routine validation from the
@@ -277,53 +277,104 @@ making users restate `self.mode` in their return value.
 
 ### 6.3 Attribute macro
 
-The user-facing macro, if the gate passes, should start with this shape:
+The user-facing macro, if the gate passes, takes conventional Rust attribute
+syntax with `key = expression` arguments. An ordinary fallible transition needs
+only two:
 
 ```rust
 #[statelet::transition(
-    state(self.mode),
-    event(line),
-    fallible,
-    tracing(level = "trace")
+    state = self.mode,
+    event = event,
 )]
-fn handle_line(&mut self, line: &str) -> Result<Decision, Error> {
+fn handle_line(&mut self, event: Event) -> Result<Decision, Error> {
     // ordinary Rust
 }
 ```
 
-The `state(...)` and `event(...)` entries are real Rust expression tokens
-parsed as `syn::Expr`, not string literals. This preserves spans, keeps IDE
-rename and completion behaviour closer to ordinary Rust, and avoids the
-stringly-typed contract called out by the design review.
+`state` and `event` are required. Each takes a Rust expression parsed as a
+`syn::Expr`, not a string literal or a string-based expression language. This
+preserves spans, keeps IDE rename and completion behaviour closer to ordinary
+Rust, and avoids the stringly-typed contract called out by the design review.
 
-The macro may also accept `infallible`:
+An infallible transition with an explicit outcome projection adds one argument:
 
 ```rust
-#[statelet::transition(state(self.mode), event(event), infallible)]
-fn step(&mut self, event: Event) -> Decision {
+#[statelet::transition(
+    state = pending.continuation_mode,
+    event = "chunk_joined",
+    outcome = SpanStateUpdate::outcome_label,
+)]
+fn update_span_state(
+    continuation: &str,
+    continuation_offset: usize,
+    pending: &mut PendingPrefix,
+) -> SpanStateUpdate {
     // ordinary Rust
 }
 ```
 
-If neither `fallible` nor `infallible` is supplied, the macro should omit
-fallibility-specific fields rather than guessing. In v0.1, `fallible` and
-`infallible` are descriptive by default: they drive field names and examples.
-An explicit `check_return` option may enable syntactic return-shape validation
-for users who want hard compile-time checks and accept the alias limitations.
+The optional arguments are:
+
+- `outcome = <projection>`: a path or closure called on a shared borrow of the
+  returned value to produce a `&'static str` label. It is the only way the
+  macro records `transition.outcome`; the macro never infers a domain outcome
+  from the return shape (ADR 0010). A function returning unit has no value to
+  project, so its outcome stays an explicit record (§7).
+- `error = <projection>`: a path or closure called on a shared borrow of the
+  returned error to produce a bounded category label. Without it the macro
+  still declares `transition.error` for a supported fallible return, but
+  records no category on the error path.
+- `fallible` or `infallible`: a bare override where the return shape obscures
+  fallibility. The rules are in §8.
+- `name = "literal"`: overrides the default transition name, which is the
+  annotated function's identifier.
+- `level = "trace"` (or `"debug"`, `"info"`, `"warn"`, `"error"`) or a path
+  such as `tracing::Level::DEBUG`: overrides the default `TRACE` level.
+- `span = <ident>`: binds the boundary span handle to `<ident>` for explicit
+  late records through the companion `statelet::record!` helper (§7).
+
+The defaults are chosen so ordinary applications never restate them: `TRACE`,
+the annotated function name, argument capture disabled (`skip_all`),
+fallibility inferred from the return shape, `StateName` state naming, error
+instrumentation enabled for supported fallible returns, and explicit outcome
+projection where a value can supply one. A reviewer can read the transition
+without mentally expanding the instrumentation.
+
+State and event label resolution is the one place that needs a small runtime
+helper. `state = self.mode` and `event = event` must accept a `StateName`
+implementor, a bare `&'static str` label, and the conditional-state expression
+`Option<&T>` that `apply_continuation_chunk` needs. The design therefore adds a
+candidate trait, `TransitionLabel`, with
+`fn transition_label(&self) -> Option<&'static str>` and four impls:
+
+- `impl<T: StateName + ?Sized> TransitionLabel for T` returns
+  `Some(self.state_name())`;
+- `impl<T: StateName + ?Sized> TransitionLabel for Option<&T>` maps the same
+  function over the option;
+- `impl TransitionLabel for &'static str` and
+  `impl TransitionLabel for Option<&'static str>` return the literal or its
+  optional value.
+
+An event type that is not a state implements `TransitionLabel` directly for its
+low-cardinality class. A `None` label records nothing, so a conditional state
+stays absent rather than guessed. `TransitionLabel` is a design candidate for
+the macro slice, not part of the current runtime API; roadmap task 4.1.2
+evaluates it with the other macro requirements.
 
 ## 7. Macro expansion contract
 
-The `#[transition]` macro wraps the original function body but must preserve
-the user's control flow.
+The `#[statelet::transition]` macro wraps the original function body but must
+preserve the user's control flow, ownership, borrowing, and evaluation order.
 
 The macro may:
 
 - parse the annotated function or method signature;
-- validate fallible or infallible return shape only when the user opts into a
-  strict syntactic check;
-- evaluate configured state and event expressions at the transition boundary;
+- infer fallibility from the visible return shape and accept `fallible` or
+  `infallible` overrides (§8);
+- evaluate configured state and event expressions once per required
+  observation at the transition boundary;
 - emit tracing fields when the `tracing` feature is enabled;
-- record the returned outcome or error when supported;
+- record the projected outcome or error when a projection is supplied;
 - preserve attributes that should remain on the function;
 - produce compile errors with spans on invalid macro input.
 
@@ -335,9 +386,46 @@ The macro must not:
 - require a specific error type;
 - require `TransitionOutcome` as the only return type;
 - hide domain errors behind a crate-defined error type;
-- parse state or event expressions from string literals;
+- parse state or event expressions from string literals or a string-based
+  expression language;
+- infer a domain outcome from the return value alone (ADR 0010);
+- require `Debug`, `Display`, `Clone`, or `Copy` bounds merely to simplify the
+  implementation;
 - change function visibility or call convention except where wrapping requires
   a private implementation function.
+
+A projected outcome or error must be recorded on values returned through `?`
+and explicit early `return` as well as the fall-through expression. The macro
+must not wrap the body in a closure for this: rustc rejects returning a borrow
+of a captured `&mut self` from an `FnMut` closure (E0502), so a closure wrapper
+would break valid methods that return a borrowed value. Where a projection is
+present, the expansion emits a private sibling function, `__statelet_inner`,
+with the same generics, signature, and body; the outer function creates the
+span, enters the guard, calls `__statelet_inner` with the arguments, matches
+the returned value to record `outcome` or `error`, and returns it unchanged.
+The inner function duplicates the generics and `where` clause so a generic
+boundary keeps its own bounds, and a `Self`-using method uses the inherent form
+`Self::__statelet_inner(self, ...)`. The inner function is private and does not
+change the public calling convention, except that a boundary inside a trait
+`impl` cannot carry a sibling inherent method; a trait-impl boundary keeps the
+explicit record form with `span = <ident>` instead.
+
+A unit-returning boundary, such as `apply_continuation_chunk` with several
+semantically distinct exit paths, cannot project its outcome from a return
+value. Its three early-return outcomes stay explicit records. With
+`span = transition_span`, the generated span handle is visible in the body, and
+the companion `statelet::record!` macro — a `macro_rules!` helper in the
+runtime crate, not a procedural macro — records a contracted field through that
+handle:
+
+```rust
+statelet::record!(transition_span, statelet::fields::TRANSITION_OUTCOME, "emitted_verbatim");
+```
+
+The helper expands to a `Span::record` call on the bound handle. A record
+through that handle is a no-op when the subscriber disabled the boundary span,
+and never reaches an enclosing span; this is the mitigation for the filtered
+inner span fault in §9.1 and ADR 0008.
 
 Generated code must use absolute paths such as `::statelet::...` by default. If
 crate renaming support is needed, use `proc-macro-crate` rather than relying on
@@ -346,31 +434,52 @@ procedural macros are unhygienic.
 
 ## 8. Fallibility declarations
 
-Fallibility is descriptive by default in v0.1. It should not try to prove
-semantic error behaviour, and it should not reject valid code merely because
-the return type uses an alias or `Result<T, Infallible>`.
+Fallibility is inferred syntactically from conventional return shapes. The
+macro recognizes:
 
-When `fallible` is present, the macro may record transition error fields if the
-returned value is visibly an error and can be observed without imposing broad
-trait bounds. When `infallible` is present, the macro omits error-specific
-fields. Both declarations document intent at the transition boundary.
+- `Result<T, E>`, `std::result::Result<T, E>`, and `core::result::Result<T, E>`,
+  including absolute paths such as `::std::result::Result<T, E>`;
+- `Infallible` error types where the path is visible, including
+  `std::convert::Infallible` and `core::convert::Infallible`;
+- implicit unit, explicit unit, and ordinary non-`Result` returns, which need
+  no error instrumentation.
 
-Descriptive mode may still inspect the return type syntactically to decide
-whether `transition.error` can be extracted. The difference from `check_return`
-is failure behaviour: descriptive mode silently omits fields it cannot support,
-while `check_return` turns a declared mismatch into a compile error.
+When the return shape is opaque — a type alias, generic parameter, associated
+type, `impl Trait`, or qualified path — the macro omits automatic error
+instrumentation unless the developer supplies `fallible` or `error =`.
 
-If the user adds `check_return`, the macro performs only a syntactic check:
+`fallible` and `infallible` are explicit overrides:
 
-- `fallible, check_return` accepts visible `Result<T, E>`,
-  `core::result::Result<T, E>`, or `std::result::Result<T, E>`;
-- `infallible, check_return` rejects a visible `Result<_, _>` return type;
-- type aliases are reported as unsupported, not inferred.
+- `fallible` generates an `Ok`/`Err` match so the Rust type checker establishes
+  that the return type is a `Result`-compatible shape. An alias of the standard
+  `Result` is accepted, because the macro does not resolve the alias.
+- `infallible` suppresses error instrumentation. A visible `Result` return with
+  `infallible`, or a visible non-`Result` return with `fallible`, is a
+  contradiction and a compile error with a span on the attribute argument or
+  return type.
+- Supplying both `fallible` and `infallible`, or `error =` with `infallible`,
+  is rejected the same way.
+
+The limitations of syntactic inference are documented: a shadowed `Result`
+name, a type alias, a custom result type, and an uninhabited error type are not
+recognized automatically, and the explicit override is the supported route for
+each. Type-directed inference was investigated and rejected: stable Rust has no
+specialization, so it would need new trait bounds (including on aliases the
+macro cannot name), the autoref tricks tested in the 2.2 design probe do not
+scale to generic results, and the complexity is disproportionate for an edge
+case.
+
+When the visible return is a supported fallible `Result`, the macro declares
+`transition.error` as `tracing::field::Empty`. It records a bounded category
+only when `error = <projection>` is supplied and the returned value is `Err`;
+the projection receives a shared borrow of the error. A `?` early return still
+returns `Err` and passes through the macro's `Ok`/`Err` match, so the
+projection records its category for that path too. An infallible boundary omits
+the field entirely.
 
 The compile errors must point at the fallibility argument or return type, not
 at the whole function. `syn` span information and `trybuild` snapshots are the
-verification mechanism for those diagnostics. This keeps the hard check honest:
-it is a lint-like syntactic contract, not semantic proof.
+verification mechanism for those diagnostics.
 
 ## 9. Observability
 
@@ -406,17 +515,32 @@ user-facing conventions-only usage pattern.
 The `tracing` feature should generate transition-specific instrumentation. It
 should not duplicate every option in `tracing-attributes::instrument`.
 
-The default generated fields are those of §9.1.
+The default generated fields are those of §9.1. With the defaults of §6.3, a
+boundary span carries `transition.name` from the annotated function's
+identifier, `transition.state.before` from the state expression through
+`TransitionLabel`, and `transition.event` from the event expression through the
+same trait. It declares `transition.outcome` as `tracing::field::Empty` when
+`outcome =` is supplied, and `transition.error` as `tracing::field::Empty` for
+a supported fallible return. The span level defaults to `TRACE`.
 
-The first implementation may record only a subset if the return type cannot be
-inspected without imposing trait bounds. The macro should prefer explicit,
-documented omissions over broad `Debug` bounds that make user functions harder
-to compile.
+State and event expressions are evaluated at most once per required
+observation, and only when the span is enabled. The macro borrows for naming
+instead of cloning, formats nothing, and adds no broad `Debug`, `Display`,
+`Clone`, or `Copy` bound. A projection receives a shared borrow of the returned
+value or error, so it cannot consume the value the caller receives.
 
 The macro should use `tracing` spans or events directly, not nest
 `#[tracing::instrument]` inside the generated output. `tracing-attributes`
 already handles generic function instrumentation; `statelet` adds state
 transition semantics.
+
+The macro's span handle is the supported way to record a late outcome from a
+body whose return value cannot supply one: `span = <ident>` makes the handle
+visible, and `statelet::record!` records through it. A record through
+`Span::current()` instead targets the nearest enabled span; when a subscriber
+filters out the boundary's own span, that record can land on an enclosing
+boundary that declares the same field, and the value is then not the boundary's
+own (§9.1, ADR 0008).
 
 ## 10. Feature policy
 
@@ -458,14 +582,14 @@ evidence-producing gate before the affected API is published.
 
 <!-- markdownlint-disable MD013 -->
 
-| Bet | Claim                                                                         | Confidence | Required evidence                                                                             |
-| --- | ----------------------------------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------- |
-| B1  | A real segment prefers handwritten state machines and wants shared convention | Low-medium | `mdtablefix` plus one second non-toy example both improve without framework adoption          |
-| B2  | `#[transition]` beats `#[tracing::instrument]` plus helper functions          | Low        | A head-to-head `mdtablefix` baseline comparison states the concrete value added by the macro  |
-| B3  | The attribute argument grammar is acceptable to ordinary Rust users           | Medium     | Macro syntax uses real expression tokens, and diagnostics point at user-written expressions   |
-| B4  | Fallibility declarations help more than they annoy                            | Medium     | Hard return-shape checks are opt-in, and alias limitations are documented and tested          |
-| B5  | Dependency topology stays acyclic and feature leakage is catchable            | High       | CI runs feature-matrix and topology checks from the first macro-crate commit                  |
-| B6  | `mdtablefix` is representative enough to generalize the wedge                 | Low-medium | A second validation example is named before release and evaluated before publishing the macro |
+| Bet | Claim                                                                         | Confidence | Required evidence                                                                                                                |
+| --- | ----------------------------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| B1  | A real segment prefers handwritten state machines and wants shared convention | Low-medium | `mdtablefix` plus one second non-toy example both improve without framework adoption                                             |
+| B2  | `#[transition]` beats `#[tracing::instrument]` plus helper functions          | Low        | A head-to-head `mdtablefix` baseline comparison states the concrete value added by the macro                                     |
+| B3  | The attribute argument grammar is acceptable to ordinary Rust users           | Medium     | `key = expression` arguments use real expression tokens, and diagnostics point at user-written expressions                       |
+| B4  | Fallibility inference and explicit overrides help more than they annoy        | Medium     | Syntactic inference covers conventional returns, explicit overrides cover opaque ones, and limitations are documented and tested |
+| B5  | Dependency topology stays acyclic and feature leakage is catchable            | High       | CI runs feature-matrix and topology checks from the first macro-crate commit                                                     |
+| B6  | `mdtablefix` is representative enough to generalize the wedge                 | Low-medium | A second validation example is named before release and evaluated before publishing the macro                                    |
 
 <!-- markdownlint-enable MD013 -->
 
@@ -536,14 +660,19 @@ the macro crate does not ship in v0.1.
 Use `trybuild` for macro misuse and compiler-output stability if the macro gate
 passes:
 
-- invalid `check_return` fallible function returning a non-`Result`;
-- invalid `check_return` infallible function returning `Result`;
 - invalid `state` expression syntax;
 - invalid `event` expression syntax;
+- a contradictory `fallible` override on a visible non-`Result` return;
+- a contradictory `infallible` override on a visible `Result` return;
+- `fallible` and `infallible` supplied together;
+- `error =` supplied with `infallible`;
+- `outcome =` on a return type that supplies no value to project;
+- an opaque error category that requires `Debug` or `Display` and is refused;
 - unsupported item kind;
 - renamed crate path support using `proc-macro-crate`;
 - diagnostics that land on user-written expression tokens, not synthetic string
   reparses;
+- a test that shows the real error text is never recorded in `transition.error`;
 - supported `async fn` only if the implementation claims support.
 
 Each compile-fail fixture should target one diagnostic. If rustc output varies
@@ -556,9 +685,19 @@ Use pass tests for supported macro shapes:
 
 - free functions;
 - inherent methods with `&self`;
-- inherent methods with `&mut self`;
-- fallible transitions;
-- infallible transitions;
+- inherent methods with `&mut self`, including one that returns a borrowed
+  value from `self`, to guard the private-inner-function expansion against a
+  closure wrapper;
+- fallible transitions with a visible `Result`, including `?` and early
+  `return` paths that record `transition.outcome` and `transition.error`;
+- infallible transitions with visible unit, explicit unit, and ordinary
+  non-`Result` returns;
+- an explicit `fallible` override on an alias of `Result`;
+- an opaque return with no override, which compiles with no error
+  instrumentation;
+- `outcome =` as a path and as a closure, and `error =` as a path and as a
+  closure;
+- `span = <ident>` with `statelet::record!` on a unit-returning boundary;
 - generic functions only after a real example requires them;
 - tracing-enabled builds;
 - no-default-feature builds.
@@ -797,7 +936,10 @@ registers this outcome as exit E1 and §13.6 as exit E2.
 
 String-encoded expressions are forbidden because they break the product thesis:
 they lose editor support, produce weaker spans, and make ordinary Rust look
-like a mini DSL. Attribute arguments must use real expression tokens.
+like a mini DSL. Attribute arguments use conventional `key = expression` syntax
+with real expression tokens (§6.3). A short common case — `state = ...`,
+`event = ...` — keeps the attribute readable without expanding the
+instrumentation.
 
 ### 13.9 Feature leakage appears without a cycle
 
@@ -821,11 +963,15 @@ The implementation should resolve these before publishing v0.1:
 - Whether `StateName` returns `&'static str`, or a value carrying a stronger
   stability guarantee, as decided by roadmap task 3.2.1 from the validation
   notes defined in ADR 0004.
-- Whether the macro's `event(...)` records the expression itself or a
-  projected low-cardinality class. §6.3 and ADR 0002 show the expression form;
-  ADR 0008 recommends a class for hand-recorded events without forbidding it.
 - Whether `transition.outcome` is recorded when a boundary returns an error.
-  ADR 0008 leaves it unspecified until proposed RFC 0001 is resolved.
+  ADR 0008 leaves it unspecified until proposed RFC 0001 is resolved; the
+  revised `outcome =` projection applies to the returned value, so a fallible
+  boundary records no projected outcome on its `Err` path unless it records one
+  explicitly.
+- Whether `TransitionLabel` and `statelet::record!` are accepted into the
+  runtime API, and whether a trait-impl boundary's explicit-record form needs a
+  further helper. Both are design candidates for roadmap task 4.1.2; the
+  runtime crate does not expose them now.
 - Project licence, MSRV, and crates.io metadata.
 
 ## Appendix A. Comparison with `stateless`
