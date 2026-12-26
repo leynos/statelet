@@ -47,6 +47,7 @@ extend-ignore-re = [
     "\\b(?:background|theme)_color\\b",
     "\\b(?:carousel|dropdown|footer|indicator|items|navbar|toast)-center\\b",
     "\\b(?:mold_arch|mold_version|mold_pin|installed_mold_version|check_mold|install_mold|verify_mold_archive)\\b",
+    "\\b1b42ede(?:87ef802340296a66c71f7d3f87515f237)?\\b",
     "\\bAppFactory<Ser\\b",
     "\\bCARGO_TERM_COLOR\\b",
     "\\bMOLD_(?:RELEASE_BASE_URL|SHA256SUMS_FILE|TEST_VERSION|VERSION|VERSION_FILE)\\b",

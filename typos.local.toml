@@ -58,6 +58,9 @@ ignore = [
   # what that review said; only the backticked quotation is exempt.
   "`materialised`",
   "\\b(?:8ba3e4a|d4fb5ba)\\b",
+  # Spike commit IDs recorded in the 2.2 plan are evidence and keep their
+  # exact spelling; typos otherwise reads "ede" inside the short SHA as a typo.
+  "\\b1b42ede(?:87ef802340296a66c71f7d3f87515f237)?\\b",
 ]
 
 [files]
