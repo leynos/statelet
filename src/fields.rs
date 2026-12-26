@@ -102,9 +102,8 @@ pub const TRANSITION_STATE_BEFORE: &str = "transition.state.before";
 ///
 /// The contract recommends a low-cardinality semantic class of the input rather
 /// than the input itself, so a raw parsed line does not reach the trace, but it
-/// does not require that projection. It does not forbid recording the
-/// expression form a future macro's `event(...)` argument accepts; that
-/// question is deferred in design §14.
+/// does not require that projection. The candidate macro takes `event =
+/// <expression>` (design §6.3); this constant only publishes the field name.
 #[doc(alias = "transition.event")]
 pub const TRANSITION_EVENT: &str = "transition.event";
 

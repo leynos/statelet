@@ -1262,6 +1262,19 @@ estimates here start from its actual figures, not its budgets.
   one API; trimming the reconciliation to fit the old budget would leave
   contradictory guidance. Rejected: omitting the ADR amendments or glossary
   terms. Date/Author: 2026-12-26, implementer, on measuring the diff.
+- D38. Decision: update the `statelet::fields::TRANSITION_EVENT` rustdoc
+  sentence that said the event-expression form "is deferred in design §14", and
+  record the one-file `src/` touch as a deviation for the owner. The owner
+  direction settled the form (`event = <expression>`), so leaving the published
+  rustdoc alongside the revised design would give two competing descriptions of
+  the event argument. The change is a three-line doc comment in `src/fields.rs`
+  and no code, signature, dependency, or feature change; the plan's tolerance
+  counts `src/` lines as code and expected zero, so this is a
+  documentation-only deviation of 3 lines. Rationale: the design §14 question
+  is removed by `D31`, and `cargo doc -D warnings` plus the doctest gate still
+  pass. Rejected: leaving the stale sentence, and re-exporting any new runtime
+  helper (not done). Date/Author: 2026-12-26, implementer, from the owner
+  direction's "one API" requirement.
 
 ## Outcomes & retrospective
 

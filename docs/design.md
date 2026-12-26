@@ -353,13 +353,14 @@ candidate trait, `TransitionLabel`, with
   function over the option;
 - `impl TransitionLabel for &'static str` and
   `impl TransitionLabel for Option<&'static str>` return the literal or its
-  optional value.
+  optional value;
+- a direct `impl TransitionLabel for EventType` returns its low-cardinality
+  class, where the event is not a `StateName`.
 
-An event type that is not a state implements `TransitionLabel` directly for its
-low-cardinality class. A `None` label records nothing, so a conditional state
-stays absent rather than guessed. `TransitionLabel` is a design candidate for
-the macro slice, not part of the current runtime API; roadmap task 4.1.2
-evaluates it with the other macro requirements.
+A `None` label records nothing, so a conditional state stays absent rather than
+guessed. `TransitionLabel` is a design candidate for the macro slice, not part
+of the current runtime API; roadmap task 4.1.2 evaluates it with the other
+macro requirements.
 
 ## 7. Macro expansion contract
 
@@ -667,12 +668,10 @@ passes:
 - `fallible` and `infallible` supplied together;
 - `error =` supplied with `infallible`;
 - `outcome =` on a return type that supplies no value to project;
-- an opaque error category that requires `Debug` or `Display` and is refused;
 - unsupported item kind;
 - renamed crate path support using `proc-macro-crate`;
 - diagnostics that land on user-written expression tokens, not synthetic string
   reparses;
-- a test that shows the real error text is never recorded in `transition.error`;
 - supported `async fn` only if the implementation claims support.
 
 Each compile-fail fixture should target one diagnostic. If rustc output varies
