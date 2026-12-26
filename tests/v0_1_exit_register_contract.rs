@@ -184,26 +184,28 @@ fn gate_bindings_accept_completed_roadmap_task_with_done_marker() -> Result<(), 
 }
 
 /// The task line task 3.1.3 has in the controlled roadmap.
-fn task_line(mark: &str) -> String {
+fn task_line(completed: bool) -> String {
+    let mark = if completed { "- [x]" } else { "- [ ]" };
     format!("{mark} 3.1.3. Decide whether the runtime/conventions crate earns publication.\n")
 }
 
 /// Rejects a roadmap task that is missing altogether, open or completed.
 #[test]
 fn gate_bindings_reject_absent_roadmap_task() -> Result<(), String> {
-    for mark in ["- [ ]", "- [x]"] {
+    for completed in [false, true] {
+        let mark = if completed { "- [x]" } else { "- [ ]" };
         let source = GATE_ROADMAP.replace("- [ ] 3.1.3.", &format!("{mark} 3.1.3."));
-        let absent_task = mutate_task(&source, &task_line(mark), "");
+        let absent_task = mutate_task(&source, &task_line(completed), "");
         assert_roadmap_task_is_rejected(&absent_task)?;
     }
     Ok(())
 }
 
-/// Rejects a prefix-only task match after the required task is renumbered,
-/// open or completed.
+/// Rejects a prefix-only task match after the task is renumbered, open or completed.
 #[test]
 fn gate_bindings_reject_a_roadmap_task_prefix() -> Result<(), String> {
-    for mark in ["- [ ]", "- [x]"] {
+    for completed in [false, true] {
+        let mark = if completed { "- [x]" } else { "- [ ]" };
         let source = GATE_ROADMAP.replace("- [ ] 3.1.3.", &format!("{mark} 3.1.3."));
         let renumbered_task = mutate_task(
             &source,
@@ -218,15 +220,19 @@ fn gate_bindings_reject_a_roadmap_task_prefix() -> Result<(), String> {
 /// Rejects a roadmap that repeats the bound task line, open or completed.
 #[test]
 fn gate_bindings_reject_duplicate_roadmap_task() -> Result<(), String> {
-    for mark in ["- [ ]", "- [x]"] {
+    for completed in [false, true] {
+        let mark = if completed { "- [x]" } else { "- [ ]" };
         let source = GATE_ROADMAP.replace("- [ ] 3.1.3.", &format!("{mark} 3.1.3."));
-        let line = task_line(mark);
+        let line = task_line(completed);
         let duplicated = mutate_task(&source, &line, &format!("{line}{line}"));
-        assert_gate_rejection(
-            &duplicated,
-            "docs/roadmap.md: task 3.1.3 must appear exactly once, found 2. Repair: keep one task \
-             line.",
-        )?;
+        assert_eq!(
+            check_gate_bindings(&live_rows()?, ADR, &duplicated),
+            Err(
+                "docs/roadmap.md: task 3.1.3 must appear exactly once, found 2. Repair: keep one \
+                 task line."
+                    .to_owned()
+            )
+        );
     }
     Ok(())
 }
@@ -239,19 +245,13 @@ fn assert_completed_gate_task_is_accepted(roadmap: &str) -> Result<(), String> {
 
 /// Asserts that a changed G2 task is unavailable; for example, an absent task fails.
 fn assert_roadmap_task_is_rejected(roadmap: &str) -> Result<(), String> {
-    assert_gate_rejection(
-        roadmap,
-        "docs/roadmap.md: task 3.1.3 is absent. Repair: restore the task, or update ADR 0003's \
-         gate table if the roadmap was renumbered.",
-    )
-}
-
-/// Asserts that `check_gate_bindings` rejects `roadmap` with `expected`.
-fn assert_gate_rejection(roadmap: &str, expected: &str) -> Result<(), String> {
-    let rows = live_rows()?;
     assert_eq!(
-        check_gate_bindings(&rows, ADR, roadmap),
-        Err(expected.to_owned())
+        check_gate_bindings(&live_rows()?, ADR, roadmap),
+        Err(
+            "docs/roadmap.md: task 3.1.3 is absent. Repair: restore the task, or update ADR \
+             0003's gate table if the roadmap was renumbered."
+                .to_owned()
+        )
     );
     Ok(())
 }
