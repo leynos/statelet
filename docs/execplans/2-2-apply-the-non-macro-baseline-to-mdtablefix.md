@@ -532,6 +532,10 @@ estimates here start from its actual figures, not its budgets.
   the note's measurement paragraph points at the plan's recorded evidence and
   calls the 2.2.3 note pending; the acceptance text names `emitted_verbatim` as
   a boolean flag (`D28`). Statelet docs gates pass on this commit.
+- [x] (2026-12-26T02:20Z) Fifth assessment repair round on #249: the note's
+  classification paragraph now aligns with `D28`, calling `emitted_verbatim` a
+  boolean flag and naming the span-count keys (`D29`). Statelet docs gates pass
+  on this commit.
 - [ ] `EP-M5` roadmap contract aligned with `mapsplice` (uniqueness repair
   pending on #251).
 - [ ] `EP-M6` mockup and benchmark recorded; owner decision `OD-9` recorded;
@@ -819,7 +823,10 @@ estimates here start from its actual figures, not its budgets.
   inaccuracies (`D28`): the depth-2 reopen description (the snapshot shows
   siblings), the note's pointer to an absent 2.2.3 note, and the
   `emitted_verbatim` wording in the acceptance line. Evidence: assessment reply
-  `8081994241`.
+  `8081994241`. The fifth reply accepted those three corrections and found the
+  note's own classification paragraph still calling `emitted_verbatim` a
+  required count rather than the boolean flag (`D29`). Evidence: assessment
+  reply `8082224723`.
 - Observation: `update_span_state` changes the mode on two paths
   (`record_open_span` sets `VerbatimFlush` on a split reopen, and
   `resolve_closed_span` sets the mode from `flush_mode_for`), but the published
@@ -1149,6 +1156,15 @@ estimates here start from its actual figures, not its budgets.
   and the plan and note must match them. Rejected: leaving the depth-2
   description, the pending-note pointer, or the span count for a flag.
   Date/Author: 2026-12-26, implementer, from the assessment finding.
+- D29. Decision: align the 2.2.2 note's classification paragraph with `D28`:
+  the width-triggered `emitted_verbatim` exit is checked through the test's
+  separate boolean flag, and the non-zero requirement covers the
+  `apply_continuation_chunk` and `update_span_state` span counts and the three
+  `SpanStateUpdate` outcome counts; the observed flag was set. Rationale: the
+  note said the test requires a non-zero count for `emitted_verbatim`, which
+  the spike test does not. Rejected: leaving the note's wording inconsistent
+  with the corrected plan. Date/Author: 2026-12-26, implementer, from the
+  assessment finding.
 
 ## Outcomes & retrospective
 
