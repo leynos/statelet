@@ -512,7 +512,14 @@ estimates here start from its actual figures, not its budgets.
   `committed_state_name_notes_are_usable` contract test passes; roadmap 2.2.2
   completed with `mapsplice`; `D19` and `D20` recorded. Statelet gates
   check-fmt, lint, test, markdownlint, and nixie pass on this commit.
-- [ ] `EP-M5` roadmap contract aligned with `mapsplice`.
+- [x] (2026-12-26T00:30Z) Assessment repair round on #249: the 2.2.2 note's
+  diagnostic comparison now carries span-only and combined-output readings with
+  the formatted-event capture recorded; the `empty_chunk` generator exception
+  and the filtered-span `INV-presence` scope are recorded (`D21` to `D23`). The
+  companion `EP-M5` uniqueness repair is recorded as `D24` and lands on #251.
+  Statelet gates pass on this commit.
+- [ ] `EP-M5` roadmap contract aligned with `mapsplice` (uniqueness repair
+  pending on #251).
 - [ ] `EP-M6` mockup and benchmark recorded; owner decision `OD-9` recorded;
   the 2.2.3 note and guides updated; roadmap 2.2.3 completed.
 
@@ -774,6 +781,15 @@ estimates here start from its actual figures, not its budgets.
   base capture (`/tmp/bench-obs/capture/arm-B.out`). Impact: the 2.2.2 note
   records it in `Findings against`, and the 2.2.3 note must state the count's
   scope.
+- Observation: the ExecPlan completeness assessment found the diagnostic
+  comparison scored the base from events and T2 to T4 from span-only capture,
+  which made the unchanged events look absent at T2 to T4; the combined-output
+  capture shows the same 216 event lines at every arm and the added span
+  context. Evidence: `arm-{P,F,C}-events.out`, `event_sections.py`, and the
+  assessment reply. Impact: `D21` and the two readings in
+  `Benchmark observations`. It also found the `empty_chunk` generator limit
+  unreported (`D22`), the filtered-span caveat unscoped in `INV-presence`
+  (`D23`), and the `EP-M5` gate check accepting duplicate task lines (`D24`).
 - Observation: `update_span_state` changes the mode on two paths
   (`record_open_span` sets `VerbatimFlush` on a split reopen, and
   `resolve_closed_span` sets the mode from `flush_mode_for`), but the published
@@ -1008,6 +1024,48 @@ estimates here start from its actual figures, not its budgets.
   would falsify evidence. Rejected: spelling `1b42ede` with a zero, and leaving
   the gate red. Date/Author: 2026-12-25, implementer, recorded on reading the
   branch's commits.
+- D21. Decision: answer the ExecPlan completeness assessment's three in-scope
+  findings by correcting the note and plan, not by changing the published
+  spike: the diagnostic questions now carry a span-only reading and a
+  combined-output reading, with the formatted-event capture recorded for every
+  arm; the `empty_chunk` generator limit is recorded as an exception in `D22`;
+  and `INV-presence` is scoped in `D23`. Rationale: ADR 0009 and `OD-2` forbid
+  rewriting the published spike commits or pushing non-hygiene changes, and the
+  findings are about what the note claims and compares. Rejected: re-running
+  the spike with a new generator or adding a new upstream commit. Date/Author:
+  2026-12-26, implementer, from the assessment reply.
+- D22. Decision: the `INV-vocabulary` non-vacuity criterion "adding an unlisted
+  outcome label must fail the vocabulary property" is met for every path the
+  generator reaches, and the `empty_chunk` path is an explicit exception
+  guarded by the direct return-path table row instead. Evidence: the generator
+  builds documents from non-empty lines and never produces an empty chunk; a
+  mutation recording `empty_chunk_unlisted` failed
+  `chunk_return_paths_record_the_field_set::case_4` and passed
+  `recorded_outcomes_stay_in_the_closed_vocabulary` (negative control NC7,
+  2026-12-26 UTC, logs `/tmp/bench-obs/capture/nc7-empty-table.out` and
+  `nc7-empty-props.out`). The note records the same limit in `Observations`.
+  Rationale: `empty_chunk` is driven only by a direct call, and editing the
+  published spike's generator would rewrite frozen evidence. Rejected: claiming
+  the property covers an unreached path. Date/Author: 2026-12-26, implementer.
+- D23. Decision: scope `INV-presence`'s exactly-once attribution to runs in
+  which every boundary span is enabled. Under a subscriber that filters an
+  inner boundary span while keeping an enabled ancestor, `Span::current()` can
+  attribute the inner record to that ancestor before the outer boundary records
+  its own outcome, so the ancestor's outcome is recorded twice and the first
+  value is overwritten (`AXIOM-tracing`). The filtered-subscriber check of
+  `INV-noninterference` asserts output equality only. Rationale:
+  `statelet::fields` documents this behaviour of `Span::current()`, and the
+  spike cannot change the architecture without a refactor beyond a local
+  helper. Rejected: claiming strict attribution under arbitrary filtering
+  without a test that enforces it. Date/Author: 2026-12-26, implementer, from
+  the assessment finding.
+- D24. Decision: `EP-M5` enforces `INV-gate-bound`'s uniqueness as well as
+  presence: `check_gate_tasks` counts matching task lines per gate and rejects
+  a duplicated task number with a repair message, with a duplicate-task test
+  case added to the contract suite. Rationale: the invariant requires exactly
+  one task line per gate, and the assessment found `.any(...)` accepts
+  duplicates. `support.rs` stays within its line budget. Date/Author:
+  2026-12-26, implementer, from the assessment finding on #251.
 
 ## Outcomes & retrospective
 
@@ -1257,10 +1315,15 @@ lines `mapsplice` recognizes, each with a number and a completion state.
 - `INV-fidelity`: for every call, the recorded `transition.state.before` equals
   `L(m(c))` for the mode at *entry*, including calls whose body changes the
   mode.
-- `INV-presence`: every observed boundary span declares `transition.name`,
-  `transition.state.before`, `transition.event`, and `transition.outcome`, and
-  on every return path records the outcome exactly once, with the value
-  `O(n(c), r(c))`.
+- `INV-presence`: when every boundary span is enabled, every observed boundary
+  span declares `transition.name`, `transition.state.before`,
+  `transition.event`, and `transition.outcome`, and on every return path
+  records the outcome exactly once, with the value `O(n(c), r(c))`. Under a
+  subscriber that filters an inner boundary span while retaining an enabled
+  ancestor, `Span::current()` may attribute that boundary's record to the
+  ancestor (`AXIOM-tracing`); strict attribution is not claimed for that case,
+  and the filtered-subscriber check of `INV-noninterference` asserts output
+  equality only.
 - `INV-vocabulary`: across arbitrary inputs, every recorded outcome is a member
   of its boundary's closed label set.
 - `INV-noninterference`: for every input, the wrapper's output with a
@@ -1352,7 +1415,13 @@ no parent, so those tests assert no parent.
   strategy through a manual `TestRunner`, counts how many cases reached each
   `SpanStateUpdate` outcome and the width-triggered path, and fails if any
   count is zero; adding an unlisted outcome label must fail the vocabulary
-  property. Regression files are committed if `proptest` writes any.
+  property for every path the generator reaches. The generator builds documents
+  from non-empty lines only and never produces an `empty_chunk`; that path is
+  guarded by the direct return-path table row instead. A negative control that
+  recorded an unlisted label on the `empty_chunk` path passed the vocabulary
+  property and failed `chunk_return_paths_record_the_field_set::case_4`, which
+  is recorded as the explicit exception in `D22` rather than a waived path.
+  Regression files are committed if `proptest` writes any.
 - Obligation: `INV-preservation`. Method: the unchanged upstream suite,
   `make test` and `make verus`, at the base and at each new commit; and a
   mechanical comparison of the `trace!` invocations extracted from the three
@@ -1497,8 +1566,13 @@ attribute's argument grammar; and an outcome projection function.
 
 Observability is what a reader of the trace can answer. The same deterministic
 document is wrapped under the capture subscriber for each compiled arm, and
-under upstream's existing formatted-event capture for B. Each question is scored
-`yes`, `partly`, or `no`, with the captured line that justifies the score:
+under upstream's existing formatted-event capture for every arm. The capture
+subscriber's `event` callback is empty, so its capture is span-only; the base
+has no spans, and the nine `trace!` events keep their text at every arm. Each
+question is scored `yes`, `partly`, or `no`, with the captured line that
+justifies the score, in two readings for P, F, and C: span-only, and combined,
+which reads the formatted-event capture and the span capture together. The base
+column is its event output in both tables.
 
 1. Which boundary handled this continuation line?
 2. Which mode did the pending prefix hold on entry?
@@ -1904,7 +1978,9 @@ Task 2.2.2 is done when all of these hold:
   T1, T2, T3, S4′, T4, and H, with no existing expectation edited.
 - The focused continuation tests failed before the fields were added and pass
   after; each negative control in `Verification plan` was observed to fail and
-  was reverted; the classification test reports a non-zero count for every path.
+  was reverted (the `empty_chunk` unlisted-label control fails its direct
+  return-path table row rather than the vocabulary property; `D22`); the
+  classification test reports a non-zero count for every path.
 - `git diff --stat <S4′> <T4>` shows no test or snapshot file, and the `trace!`
   comparison is identical.
 - The note passes `committed_state_name_notes_are_usable`, cites only full
@@ -2165,6 +2241,10 @@ git -C /tmp/mdtablefix-spike-22 show <sha>:Cargo.lock | grep -c '^name = '
 # #[cfg(test)] #[path = "bench_capture.rs"] mod bench_capture; line in
 # src/wrap/continuation.rs, then
 cargo test --locked --lib bench_capture -- --nocapture
+# formatted-event capture (all arms): the same throwaway module with a
+# tracing_test::internal::get_subscriber(MockWriter, "trace") dispatch, then
+cargo test --locked --lib bench_capture_events -- --nocapture
+python3 /tmp/bench-obs/commands/event_sections.py
 # scenarios: throwaway edits, then
 cargo check --locked --all-targets --all-features
 cargo test --locked --lib continuation      # full --lib for scenario 2
@@ -2201,20 +2281,47 @@ cleanly.
 Observability, scored `yes`, `partly`, or `no` on the deterministic document
 (width 40; the snapshot fixture of `continuation_transition_props.rs`):
 
-| Question                                                     | B      | P      | F   | C   |
-| ------------------------------------------------------------ | ------ | ------ | --- | --- |
-| 1. Which boundary handled this line?                         | no     | yes    | yes | yes |
-| 2. Which mode did the prefix hold on entry?                  | partly | yes    | yes | yes |
-| 3. What did the boundary decide?                             | partly | no     | yes | yes |
-| 4. Did the mode change during the call, and to what?         | partly | no     | no  | no  |
-| 5. Why was verbatim mode selected?                           | partly | no     | no  | no  |
-| 6. Which source line was involved?                           | no     | no     | no  | no  |
-| 7. One field-name predicate selects every transition record? | no     | partly | yes | yes |
-| 8. Does an empty chunk still leave a record?                 | partly | yes    | yes | yes |
+Span-only scores, from the capture subscriber whose `event` callback is empty
+(the base column is scored from events, since the base has no spans):
 
-*Table 5: Observed observability scores.*
+| Question                                                     | B (events) | P (span) | F (span) | C (span) |
+| ------------------------------------------------------------ | ---------- | -------- | -------- | -------- |
+| 1. Which boundary handled this line?                         | no         | yes      | yes      | yes      |
+| 2. Which mode did the prefix hold on entry?                  | partly     | yes      | yes      | yes      |
+| 3. What did the boundary decide?                             | partly     | no       | yes      | yes      |
+| 4. Did the mode change during the call, and to what?         | partly     | no       | no       | no       |
+| 5. Why was verbatim mode selected?                           | partly     | no       | no       | no       |
+| 6. Which source line was involved?                           | no         | no       | no       | no       |
+| 7. One field-name predicate selects every transition record? | no         | partly   | yes      | yes      |
+| 8. Does an empty chunk still leave a record?                 | partly     | yes      | yes      | yes      |
 
-Captured lines behind the scores, from
+*Table 5a: Observed span-only observability scores.*
+
+Combined-output scores, reading the formatted-event capture and the span
+capture together. The event output is identical across arms after removing the
+span-context prefix: 216 formatted event lines per arm, sha256
+`5f894aabe33fb114639f8cbfcc65bcb0c710c1a884e30ad23590ed7afaee971c`, recorded by
+`/tmp/bench-obs/commands/event_sections.py`.
+
+| Question                                                     | B (events) | P (events and spans) | F (events and spans) | C (events and spans) |
+| ------------------------------------------------------------ | ---------- | -------------------- | -------------------- | -------------------- |
+| 1. Which boundary handled this line?                         | no         | yes                  | yes                  | yes                  |
+| 2. Which mode did the prefix hold on entry?                  | partly     | yes                  | yes                  | yes                  |
+| 3. What did the boundary decide?                             | partly     | partly               | yes                  | yes                  |
+| 4. Did the mode change during the call, and to what?         | partly     | partly               | partly               | partly               |
+| 5. Why was verbatim mode selected?                           | partly     | partly               | partly               | partly               |
+| 6. Which source line was involved?                           | no         | no                   | no                   | no                   |
+| 7. One field-name predicate selects every transition record? | no         | partly               | yes                  | yes                  |
+| 8. Does an empty chunk still leave a record?                 | partly     | yes                  | yes                  | yes                  |
+
+*Table 5b: Observed combined-output observability scores.*
+
+The formatted-event capture for P, F, and C is in
+`/tmp/bench-obs/capture/arm-{P,F,C}-events.out`; it supplies the combined
+scores and shows the unchanged events carrying the span context. The script
+removes that prefix and compares the remaining event lines: each arm has 216
+lines with the same sha256, so the combined reading differs from the base only
+by the added span context. Captured lines behind the scores, from
 `/tmp/bench-obs/capture/arm-{B,P,F,C}.out` and the single-call captures
 `arm-{B,P,F,C}-{empty,verbatim}.out`:
 
@@ -2285,12 +2392,14 @@ Captured lines behind the scores, from
   span declares `transition.name`. The F and C span captures are identical in
   names, parents, declared fields, values, delivery methods, and counts.
 
-Three counts. Distinct spellings of the mode key in captured output: B 3, P 1
-(`mode`), F 1 (`transition.state.before`), C 1. Share of the 13 boundary return
-paths whose outcome is visible: B 0/13, P 0/13, F 13/13, C 13/13. Fields per
-transition record: B 0 (events carry 2 to 6 fields), P 1, F 4, C 4. The
-deterministic run creates 9 spans per arm for P, F, and C (4
-`apply_continuation_chunk`, 4 `update_span_state`, 1 `reopen_pending_span`).
+Three counts. Distinct spellings of the mode key: in span-only capture B 3
+(events), P 1 (`mode`), F 1 (`transition.state.before`), C 1; in combined
+output B 3, P 3, F 4, C 4 (the three event keys plus
+`transition.state.before`). Share of the 13 boundary return paths whose outcome
+is visible: B 0/13, P 0/13, F 13/13, C 13/13. Fields per transition record: B 0
+(events carry 2 to 6 fields), P 1, F 4, C 4. The deterministic run creates 9
+spans per arm for P, F, and C (4 `apply_continuation_chunk`, 4
+`update_span_state`, 1 `reopen_pending_span`).
 
 Maintenance burden, six scenarios, each an observed throwaway edit except where
 marked n/a:
