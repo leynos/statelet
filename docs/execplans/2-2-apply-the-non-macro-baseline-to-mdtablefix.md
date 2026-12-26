@@ -527,6 +527,11 @@ estimates here start from its actual figures, not its budgets.
   classification obligation and acceptance wording distinguish span counts from
   case counts and name the required keys, matching the spike test (`D27`).
   Statelet docs gates pass on this commit.
+- [x] (2026-12-26T02:05Z) Fourth assessment repair round on #249: the nesting
+  observation puts `reopen_pending_span` at depth 1 beside `update_span_state`;
+  the note's measurement paragraph points at the plan's recorded evidence and
+  calls the 2.2.3 note pending; the acceptance text names `emitted_verbatim` as
+  a boolean flag (`D28`). Statelet docs gates pass on this commit.
 - [ ] `EP-M5` roadmap contract aligned with `mapsplice` (uniqueness repair
   pending on #251).
 - [ ] `EP-M6` mockup and benchmark recorded; owner decision `OD-9` recorded;
@@ -683,11 +688,14 @@ estimates here start from its actual figures, not its budgets.
   up to 6) still found no `ClosedAndReopened` case. Evidence: brute-force run
   in the scratch clone, 2026-12-25 UTC. Impact: the feature wording was
   corrected at T3.
-- Observation: at T3 the deterministic snapshot reaches both nested shapes:
-  `apply_continuation_chunk` -> `update_span_state` (siblings at depth 1), and
-  `reopen_pending_span` at depth 2 beneath the same continuation span. Evidence:
+- Observation: at T3 the deterministic snapshot shows `update_span_state` and
+  `reopen_pending_span` as siblings at depth 1 beneath
+  `apply_continuation_chunk`. `update_span_state` returns before
+  `apply_continuation_chunk` calls `reopen_pending_span`, so the reopen is not
+  nested inside the update. Evidence:
   `src/wrap/snapshots/continuation-transition-sequence.snap`. Impact: the
-  structural nesting claim of `Verification plan` is visible in one snapshot.
+  structural nesting claim of `Verification plan` is visible in one snapshot,
+  and the snapshot corrects the earlier description of a depth-2 reopen.
 - Observation: the T3 test-file line budget forced the in-crate scenario
   bindings into `src/wrap/continuation_tests.rs` (323 lines) rather than a
   tenth file, keeping the distinct-file union at 13 (14 with H) within
@@ -806,7 +814,12 @@ estimates here start from its actual figures, not its budgets.
   and the note's filtered-subscriber and classification observations. The third
   reply accepted `D25` and `D26`'s key list but found the obligation still
   spoke of "cases" rather than span counts, and the acceptance wording did not
-  name the required keys (`D27`). Evidence: assessment reply `8081803920`.
+  name the required keys (`D27`). Evidence: assessment reply `8081803920`. The
+  fourth reply found no spike implementation defect but three documentation
+  inaccuracies (`D28`): the depth-2 reopen description (the snapshot shows
+  siblings), the note's pointer to an absent 2.2.3 note, and the
+  `emitted_verbatim` wording in the acceptance line. Evidence: assessment reply
+  `8081994241`.
 - Observation: `update_span_state` changes the mode on two paths
   (`record_open_span` sets `VerbatimFlush` on a split reopen, and
   `resolve_closed_span` sets the mode from `flush_mode_for`), but the published
@@ -1123,6 +1136,18 @@ estimates here start from its actual figures, not its budgets.
   the frozen test does; the exception paragraph already states the limit.
   Rejected: editing the published spike test to count cases (ADR 0009). This
   supersedes the "speaks of cases" phrasing in `D26`; its key list stands.
+  Date/Author: 2026-12-26, implementer, from the assessment finding.
+- D28. Decision: correct the three documentation inaccuracies the fourth
+  assessment reply found: the nesting observation now records
+  `reopen_pending_span` as a sibling of `update_span_state` at depth 1 beneath
+  `apply_continuation_chunk` (the update returns before the reopen call); the
+  2.2.2 note's measurement paragraph points to the plan's
+  `Benchmark observations` and names the 2.2.3 note as pending; and the
+  classification acceptance and obligation text says the width-triggered
+  `emitted_verbatim` exit is checked through the separate boolean flag, not a
+  span count. Rationale: the snapshot and the spike test are the authorities,
+  and the plan and note must match them. Rejected: leaving the depth-2
+  description, the pending-note pointer, or the span count for a flag.
   Date/Author: 2026-12-26, implementer, from the assessment finding.
 
 ## Outcomes & retrospective
@@ -1488,17 +1513,18 @@ no parent, so those tests assert no parent.
   count is zero; adding an unlisted outcome label must fail the vocabulary
   property for every path the generator reaches. The counted keys are
   `apply_continuation_chunk`, `update_span_state`, `update:still_open`,
-  `update:closed_and_reopened`, `update:ready_to_flush`, and the width-triggered
-  `emitted_verbatim` exit; `reopen_pending_span` is counted but not required,
-  and the direct-only paths are guarded by their return-path table rows
-  (`D26`). These are span counts, and the required-key set matches the test's
-  assertion list; no case count is claimed. The generator builds documents from
-  non-empty lines only and never produces an `empty_chunk`; that path is
-  guarded by the direct return-path table row instead. A negative control that
-  recorded an unlisted label on the `empty_chunk` path passed the vocabulary
-  property and failed `chunk_return_paths_record_the_field_set::case_4`, which
-  is recorded as the explicit exception in `D22` rather than a waived path.
-  Regression files are committed if `proptest` writes any.
+  `update:closed_and_reopened`, and `update:ready_to_flush`, and the
+  width-triggered `emitted_verbatim` exit is checked by its own boolean flag;
+  `reopen_pending_span` is counted but not required, and the direct-only paths
+  are guarded by their return-path table rows (`D26`). These are span counts
+  plus that flag, and the required set matches the test's assertion list; no
+  case count is claimed. The generator builds documents from non-empty lines
+  only and never produces an `empty_chunk`; that path is guarded by the direct
+  return-path table row instead. A negative control that recorded an unlisted
+  label on the `empty_chunk` path passed the vocabulary property and failed
+  `chunk_return_paths_record_the_field_set::case_4`, which is recorded as the
+  explicit exception in `D22` rather than a waived path. Regression files are
+  committed if `proptest` writes any.
 - Obligation: `INV-preservation`. Method: the unchanged upstream suite,
   `make test` and `make verus`, at the base and at each new commit; and a
   mechanical comparison of the `trace!` invocations extracted from the three
@@ -2059,8 +2085,9 @@ Task 2.2.2 is done when all of these hold:
   return-path table row rather than the vocabulary property; `D22`); the
   classification test reports a non-zero span count for the required keys
   `apply_continuation_chunk`, `update_span_state`, `update:still_open`,
-  `update:closed_and_reopened`, `update:ready_to_flush`, and the width-triggered
-  `emitted_verbatim` exit, and does not require `reopen_pending_span` or count
+  `update:closed_and_reopened`, and `update:ready_to_flush`, checks the
+  width-triggered `emitted_verbatim` exit through its separate boolean flag
+  rather than a span count, and does not require `reopen_pending_span` or count
   cases; the direct-only paths are guarded by their return-path table rows
   (`D26`).
 - `git diff --stat <S4′> <T4>` shows no test or snapshot file, and the `trace!`
