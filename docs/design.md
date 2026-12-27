@@ -583,14 +583,14 @@ evidence-producing gate before the affected API is published.
 
 <!-- markdownlint-disable MD013 -->
 
-| Bet | Claim                                                                         | Confidence | Required evidence                                                                                                                |
-| --- | ----------------------------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| B1  | A real segment prefers handwritten state machines and wants shared convention | Low-medium | `mdtablefix` plus one second non-toy example both improve without framework adoption                                             |
-| B2  | `#[transition]` beats `#[tracing::instrument]` plus helper functions          | Low        | A head-to-head `mdtablefix` baseline comparison states the concrete value added by the macro                                     |
-| B3  | The attribute argument grammar is acceptable to ordinary Rust users           | Medium     | `key = expression` arguments use real expression tokens, and diagnostics point at user-written expressions                       |
-| B4  | Fallibility inference and explicit overrides help more than they annoy        | Medium     | Syntactic inference covers conventional returns, explicit overrides cover opaque ones, and limitations are documented and tested |
-| B5  | Dependency topology stays acyclic and feature leakage is catchable            | High       | CI runs feature-matrix and topology checks from the first macro-crate commit                                                     |
-| B6  | `mdtablefix` is representative enough to generalize the wedge                 | Low-medium | A second validation example is named before release and evaluated before publishing the macro                                    |
+| Bet | Claim                                                                         | Confidence | Required evidence                                                                             |
+| --- | ----------------------------------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------- |
+| B1  | A real segment prefers handwritten state machines and wants shared convention | Low-medium | `mdtablefix` plus one second non-toy example both improve without framework adoption          |
+| B2  | `#[transition]` beats `#[tracing::instrument]` plus helper functions          | Low        | A head-to-head `mdtablefix` baseline comparison states the concrete value added by the macro  |
+| B3  | The attribute argument grammar is acceptable to ordinary Rust users           | Medium     | `key = expression` tokens are real expressions; diagnostics point at user-written expressions |
+| B4  | Fallibility inference and explicit overrides help more than they annoy        | Medium     | Syntactic inference covers conventional returns; explicit overrides and limits are tested     |
+| B5  | Dependency topology stays acyclic and feature leakage is catchable            | High       | CI runs feature-matrix and topology checks from the first macro-crate commit                  |
+| B6  | `mdtablefix` is representative enough to generalize the wedge                 | Low-medium | A second validation example is named before release and evaluated before publishing the macro |
 
 <!-- markdownlint-enable MD013 -->
 
