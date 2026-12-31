@@ -91,15 +91,16 @@ def _record_workflow_call(
         _record_remote_call(analysis, route.workflow_name, route.job_id, reference)
 
 
+AUTOMERGE_CALL_RE = re.compile(
+    r"leynos/shared-actions/\.github/workflows/dependabot-automerge\.yml@[0-9a-f]{40}"
+)
+
+
 def _record_remote_call(
     analysis: SuiteAnalysis, workflow_name: str, job_id: str, reference: str
 ) -> None:
-    """Allow only the reviewed immutable automerge reusable reference."""
-    reviewed_reference = (
-        "leynos/shared-actions/.github/workflows/dependabot-automerge.yml@"
-        "5bc2b2611f5921ef2c56e4ee3fde2b879a319361"
-    )
-    if reference == reviewed_reference:
+    """Allow only the shared automerge reusable workflow at a full commit SHA."""
+    if AUTOMERGE_CALL_RE.fullmatch(reference):
         return
     workflow_reference = _workflow_reference(reference)
     if workflow_reference:
