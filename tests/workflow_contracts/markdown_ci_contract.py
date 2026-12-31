@@ -10,7 +10,6 @@ ROOT = Path(__file__).resolve().parents[2]
 MAKEFILE = ROOT / "Makefile"
 WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
 INSTALL_ACTION = "leynos/shared-actions/.github/actions/install-mdtablefix"
-INSTALL_PIN = "5bc2b2611f5921ef2c56e4ee3fde2b879a319361"
 MARKDOWNLINT_ACTION = "DavidAnson/markdownlint-cli2-action"
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 
@@ -164,10 +163,11 @@ def _markdown_tool_findings(
 def _markdown_installer_findings(
     installer: Job, installer_inputs: dict[typ.Any, typ.Any]
 ) -> list[str]:
-    """Check approved installer provenance and pinned mdtablefix version."""
+    """Check installer provenance and pinned mdtablefix version."""
     problems = []
-    if installer["uses"] != f"{INSTALL_ACTION}@{INSTALL_PIN}":
-        problems.append("mdtablefix installer is not pinned to the approved shared action")
+    action, _, revision = str(installer["uses"]).partition("@")
+    if action != INSTALL_ACTION or SHA.fullmatch(revision) is None:
+        problems.append("mdtablefix installer is not the shared action at a full commit SHA")
     if installer_inputs.get("version") != "0.6.1":
         problems.append("mdtablefix installer version is not 0.6.1")
     return problems

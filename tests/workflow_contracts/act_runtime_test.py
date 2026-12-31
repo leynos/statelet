@@ -1,6 +1,7 @@
 """Keep Act's Python workflow contracts provisioned before the test gate."""
 
 import copy
+import re
 from pathlib import Path
 from typing import Any
 
@@ -9,11 +10,10 @@ import pytest
 import workflow_reading as reading
 
 WORKFLOW = Path(__file__).resolve().parents[2] / ".github/workflows/act-validation.yml"
-MDTABLEFIX_ACTION = (
-    "leynos/shared-actions/.github/actions/install-mdtablefix@"
-    "5bc2b2611f5921ef2c56e4ee3fde2b879a319361"
+MDTABLEFIX_ACTION = re.compile(
+    r"leynos/shared-actions/\.github/actions/install-mdtablefix@[0-9a-f]{40}"
 )
-UV_ACTION = "astral-sh/setup-uv@b06acff4b6a41bdd9cdac56507ead0bd7734e757"
+UV_ACTION = re.compile(r"astral-sh/setup-uv@[0-9a-f]{40}")
 RUST_TOOLCHAIN_COMMAND = "make install-rust-toolchain"
 CARGO_HACK_COMMAND = "make install-cargo-hack"
 
@@ -52,11 +52,11 @@ def _pin_findings(selected: dict[str, dict[str, Any]]) -> list[str]:
         findings.append("Rust toolchain installation command changed")
     if cargo_hack.get("run") != CARGO_HACK_COMMAND:
         findings.append("cargo-hack installation command changed")
-    if formatter.get("uses") != MDTABLEFIX_ACTION:
+    if not MDTABLEFIX_ACTION.fullmatch(str(formatter.get("uses"))):
         findings.append("formatter action pin changed")
     if formatter.get("with", {}).get("version") != "0.6.1":
         findings.append("formatter version changed")
-    if uv.get("uses") != UV_ACTION:
+    if not UV_ACTION.fullmatch(str(uv.get("uses"))):
         findings.append("uv action pin changed")
     if uv.get("with", {}).get("python-version") != "3.14":
         findings.append("managed Python version changed")

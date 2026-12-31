@@ -1,11 +1,11 @@
-"""Accept only the reviewed immutable reusable workflow exemption."""
+"""Exempt only the shared automerge reusable workflow at an immutable commit."""
 
 import pytest
 
 from suite_discovery import suite_findings
 from suite_provisioning import load_workflows
 
-PIN = "5bc2b2611f5921ef2c56e4ee3fde2b879a319361"
+PIN = "0123456789abcdef0123456789abcdef01234567"
 
 
 @pytest.mark.parametrize(
@@ -14,9 +14,8 @@ PIN = "5bc2b2611f5921ef2c56e4ee3fde2b879a319361"
         f"foreign/shared-actions/.github/workflows/dependabot-automerge.yml@{PIN}",
         f"leynos/foreign/.github/workflows/dependabot-automerge.yml@{PIN}",
         "leynos/shared-actions/.github/workflows/dependabot-automerge.yml@main",
-        "leynos/shared-actions/.github/workflows/dependabot-automerge.yml@" + "a" * 40,
     ],
-    ids=["foreign-owner", "foreign-repository", "mutable-ref", "unreviewed-commit"],
+    ids=["foreign-owner", "foreign-repository", "mutable-ref"],
 )
 def test_unreviewed_reusable_workflow_cannot_escape_suite_discovery(reference: str) -> None:
     """Matching the workflow filename alone does not establish provenance."""

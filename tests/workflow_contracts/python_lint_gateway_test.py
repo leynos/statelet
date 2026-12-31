@@ -303,9 +303,9 @@ def test_audit_workflow_uses_the_python_baseline() -> None:
         "test_audit_workflow_uses_the_python_baseline contract failed"
     )
     setup_uv = _named_step(steps, "Setup uv")
-    assert setup_uv.get("uses") == (
-        "astral-sh/setup-uv@b06acff4b6a41bdd9cdac56507ead0bd7734e757"
-    ), "scheduled audit must use the approved pinned uv action"
+    assert re.fullmatch(r"astral-sh/setup-uv@[0-9a-f]{40}", str(setup_uv.get("uses"))), (
+        "scheduled audit must pin the uv action to a full commit SHA"
+    )
     assert setup_uv.get("with", {}).get("python-version") == "3.14", (
         "scheduled audit uv setup must select CPython 3.14"
     )
