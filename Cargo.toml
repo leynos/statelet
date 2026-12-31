@@ -101,7 +101,7 @@ debug = 0
 # records the boundary. See D9 in the topology-check plan.
 cap-std = "4.0.3"
 camino = "1.2.5"
-googletest = "0.14.3"
+googletest = "0.15.0"
 pretty_assertions = "1.4.1"
 # The evidence predicates read arbitrary text, so their invariants are
 # properties rather than cases; measured at 45 to 75 resolved packages when
