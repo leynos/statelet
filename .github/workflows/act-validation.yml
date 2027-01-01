@@ -22,7 +22,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup Rust
-        uses: leynos/shared-actions/.github/actions/setup-rust@20f4777cfc7619634408ce15b3761ec1f244d7ef
+        uses: leynos/shared-actions/.github/actions/setup-rust@1b303411d7a667fb0e0054bdc97cb19a9ccc15da
         with:
           install-mold: 'true'
           install-clang-lld: 'true'
@@ -31,7 +31,7 @@ jobs:
       - name: Install cargo-hack
         run: make install-cargo-hack
       - name: Install mdtablefix
-        uses: leynos/shared-actions/.github/actions/install-mdtablefix@20f4777cfc7619634408ce15b3761ec1f244d7ef
+        uses: leynos/shared-actions/.github/actions/install-mdtablefix@1b303411d7a667fb0e0054bdc97cb19a9ccc15da
         with:
           version: "0.6.1"
       - name: Setup uv
