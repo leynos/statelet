@@ -5,9 +5,10 @@ This ExecPlan (execution plan) is a living document. The sections `Constraints`,
 `Outcomes & retrospective`, `Conformance basis`, and `Verification plan` must
 be kept up to date as work proceeds.
 
-Status: APPROVED (2026-12-24), revision 3; implementation started. The owner
+Status: APPROVED (2026-12-24), revision 6; implementation started. The owner
 approved the plan for implementation on 2026-12-24 after answering `OD-1` to
-`OD-8`; `OD-9` (the `G1` decision) remains the owner's at `EP-M6`.
+`OD-8`; `OD-9` (the `G1` decision) was answered on 2027-01-02 as
+`Continue: provisional E3` (`D40`).
 
 Branch: `2-2-apply-the-non-macro-baseline-to-mdtablefix`
 
@@ -225,8 +226,8 @@ differences below govern this plan. Each was checked at Statelet `origin/main`
 ## Owner decisions
 
 The owner answered `OD-1` to `OD-8` on 2026-12-24 (UTC), accepting the
-recommended option except where a direction is recorded below. `OD-9` is
-answered at `EP-M6`.
+recommended option except where a direction is recorded below. `OD-9` was
+answered on 2027-01-02 (`D40` to `D44`).
 
 - `OD-1`: approved, including that task 2.2.1 is not repeated, the spike
   branch structure of `D1`, and the ADR 0009 addendum that permits it (`EP-M0`
@@ -263,9 +264,21 @@ answered at `EP-M6`.
   withdrawn under the owner's direction on roadmap machinery: the decision is
   recorded in the 2.2.3 note and by completing the roadmap task, and no ADR is
   added or amended (`D14`).
-- `OD-9` (at `EP-M6`): supply the two pending 2.2.1 readings and the matching
-  continuation reading, or waive them on the record; then decide `G1`. The
-  implementer prepares evidence and a recommendation and does not decide.
+- `OD-9` (answered 2027-01-02): the owner chose `G1` =
+  `Continue: provisional E3 (conventions and macros)` and rejected the
+  implementer's `Stop: E1` recommendation. The decision authorizes the work
+  needed to evaluate the proposed macro and retains every macro admission gate;
+  it does not authorize publication or waive a later admission criterion. The
+  owner also recorded the four outstanding assessments (`D41`), six additional
+  prototype requirements (`D42`), the revised evaluation criteria, and the
+  evidence required for the next decision: the `wireframe` second validation
+  example, then the ADR 0010 prototype against the real validation examples
+  (`D44`). The owner identified that equivalent diagnostic information across
+  the handwritten, conventions, and macro forms is an expected correctness
+  property, so Statelet must not need additional diagnostic information to
+  justify its existence; where an existing gate appears to require it as the
+  sole justification for automation, the conflict is recorded for owner review
+  and the gate is not silently weakened (`D43`).
 - `OD-10` (2026-12-26): the owner's design direction "simplify the transition
   attribute and commit to sensible defaults". The candidate attribute is
   `#[statelet::transition(state = <expr>, event = <expr>)]` with optional
@@ -520,10 +533,10 @@ estimates here start from its actual figures, not its budgets.
 - [ ] `EP-M5` roadmap contract aligned with `mapsplice` (PR #251 at `7f82e90`
   approved and clean; awaiting the formal CodeRabbit review and merge; reader
   audit recorded below).
-- [ ] `EP-M6` mockup and benchmark recorded; owner decision `OD-9` recorded;
-  the 2.2.3 note and guides updated; roadmap 2.2.3 completed. The note is
-  prepared on branch `2-2-6-phase-2-exit-decision` at `de6a0e7`, nothing
-  opened, awaiting `OD-9`.
+- [ ] `EP-M6` mockup and benchmark recorded; owner decision `OD-9` recorded in
+  the 2.2.3 note; the note and guides updated; roadmap 2.2.3 completed. The
+  note is prepared on branch `2-2-6-phase-2-exit-decision`; the decision
+  record, guide updates, and roadmap completion are in progress (`D44`).
 - [x] (2026-12-26T10:00Z) Owner direction `OD-10` recorded in `D31` to `D36`,
   `## Owner decisions`, `## Illustration`, `EP-M6`, and this revision note. The
   candidate attribute grammar and defaults are reconciled across
@@ -535,6 +548,12 @@ estimates here start from its actual figures, not its budgets.
   `D16`, `D18`, `D20`, `D30`, `D37`, and `D38` (`OD-11`); the re-measured
   figures and the PR #251 review repair are recorded in `D39`. The 2.2.3 note
   is now at `de6a0e7` on branch `2-2-6-phase-2-exit-decision`.
+- [x] (2027-01-02) Owner answered `OD-9` with `G1` of
+      `Continue: provisional E3 (conventions and macros)`, and recorded the
+      four outstanding assessments,
+      six additional prototype requirements, revised evaluation criteria, and
+      the next-decision evidence in `D40` to `D44`. `EP-M6` now records the
+      decision in the 2.2.3 note and completes roadmap 2.2.3.
 
 ## Surprises & discoveries
 
@@ -1303,6 +1322,86 @@ estimates here start from its actual figures, not its budgets.
   the recorded counts stale after later commits, and trimming documentation or
   tests to meet limits the owner waived. Date/Author: 2027-01-02, implementer,
   from the owner's instruction and a re-measurement.
+- D40. Decision: record `OD-9` as answered: `G1` =
+  `Continue: provisional E3 (conventions and macros)`. The owner rejected the
+  implementer's `Stop: E1 ship nothing` recommendation. The decision authorizes
+  the work needed to evaluate the proposed macro, retains the existing macro
+  admission gates, and does not authorize publication or waive any later
+  admission criterion. The intended product is the declarative instrumentation
+  API of `OD-10`; the runtime crate supplies the infrastructure needed to
+  support it, and its independent value remains a separate question. The
+  implementer's recommendation stays in the 2.2.3 note as historical evidence
+  and is marked superseded. Date/Author: 2027-01-02, owner decision, recorded
+  by the implementer.
+- D41. Decision: record the owner's four assessments for the outstanding Phase
+  2 readings in the 2.2.3 note and update the pending readings in the 2.2.1 and
+  2.2.2 notes. 2.2.1 field-name form: the dotted field-name form is easier to
+  read in an instrumentation attribute; the braced constants add visual noise
+  and syntactic structure, so the proposed macro should remove the need for
+  application developers to declare field names in ordinary transition
+  instrumentation, while constants stay where they give implementation-level
+  guarantees. 2.2.1 reviewability: the conventions-only implementation does not
+  show a sufficiently compelling improvement over handwritten structured
+  tracing; the main opportunity is removing the repetitive instrumentation
+  through the macro. 2.2.2 field-name form: the preference for dotted names is
+  unchanged when the state expression is more complicated. Macro ergonomics:
+  the revised mock-up improves readability and separation of concerns enough to
+  justify building and measuring the prototype, especially in
+  `update_span_state` and `reopen_pending_span`; the residual instrumentation in
+  `apply_continuation_chunk` is a legitimate consequence of its return type
+  and distinct exit paths and should keep being investigated without losing
+  information or changing semantics. Rationale: `OD-9` asked for the readings
+  or a waiver; the owner supplied them. Date/Author: 2027-01-02, owner
+  assessment, recorded by the implementer.
+- D42. Decision: record the six additional prototype requirements that
+  supplement `OD-10` and the ADR 0010 criteria, and extend the prototype
+  acceptance criteria with them: (1) borrowed and optional state projections
+  `T`, `&T`, `Option<T>`, and `Option<&T>` where `T: StateName`, with an absent
+  state leaving the field unset and no invented placeholder state; (2)
+  preservation of borrowing and evaluation semantics, with each expression
+  evaluated at most once and no added allocation, cloning, or formatting; (3)
+  application-level state accessors, including an inherent
+  `ParagraphState::continuation_mode(&self) -> Option<&ContinuationMode>` and a
+  free projection function, with their supporting cost counted; (4) inherent
+  outcome projection methods such as
+  `SpanStateUpdate::outcome_label(&self) -> &'static str`, with the result
+  borrowed for projection and returned unchanged, exercised by a non-`Copy`,
+  non-`Clone` return type; (5) a focused residual outcome-recording interface
+  such as `statelet::outcome!(transition_span, "...")` or
+  `transition_span.outcome("...")`, preferring an ordinary function where a
+  macro adds no benefit and retaining explicit span association; and (6) a
+  recorded possible future `#[derive(StateletOutcome)]` design investigation,
+  not implemented now and not a prerequisite. Rationale: the owner's direction
+  of 2027-01-02. Rejected: implementing the derive now, or resolving Rust types
+  inside the procedural macro. Date/Author: 2027-01-02, owner direction.
+- D43. Decision: record, for owner review, the conflict between the owner's
+  rationale that equivalent diagnostic information across the handwritten,
+  conventions, and macro forms is an expected correctness property and the
+  design §12 Phase 2 pass criterion that the macro must show "diagnostics or
+  tracing fields show state, event, and outcome information that was not
+  already available in a consistent form" (with similar wording in
+  `docs/terms-of-reference.md` §7 and `docs/context.md`). The proposed
+  correction is to treat equivalent diagnostic information as correctness
+  preservation and to assess the ergonomic and maintenance benefit separately;
+  the gate text is not changed until the owner accepts the correction.
+  Rationale: the owner's instruction to identify the conflict and propose a
+  correction without silently weakening an existing gate. Date/Author:
+  2027-01-02, implementer, from the owner's `OD-9` rationale.
+- D44. Decision: complete `EP-M6` as the Phase 2 exit record: record the
+  `OD-9` decision and the four assessments in the 2.2.3 note (and the two
+  pending readings in the 2.2.1 and 2.2.2 notes), mark the implementer's
+  `Stop: E1` recommendation superseded, complete roadmap 2.2.3 with
+  `mapsplice complete`, and reconcile `docs/design.md` §12,
+  `docs/users-guide.md`, `docs/validation-notes/README.md`,
+  `docs/repository-layout.md`, `docs/contents.md`, and ADR 0010. The next
+  evidence for the following decision is the `wireframe` second validation
+  example (roadmap 3.1) and then the ADR 0010 prototype exercised against the
+  real validation examples, with the additional requirements and revised
+  evaluation criteria of `OD-9`; that work proceeds through the roadmap gates
+  in dependency order and gets its own ExecPlan. Rationale: the owner's
+  instruction to complete `EP-M6` and the applicable Phase 2 roadmap work, then
+  proceed through the existing roadmap gates in dependency order. Date/Author:
+  2027-01-02, implementer, from the owner's direction.
 
 ## Outcomes & retrospective
 
@@ -2081,24 +2180,33 @@ cell, the costs the mockup cannot show, the build-time and size samples with
 the same-code control, the design §13.7 test stated as a question (do
 `StateName`, the field constants, and local helpers add more than a little over
 plain `#[tracing::instrument]`?) with evidence for and against, the status of
-ADR 0010's prototype (not built; its continuation run remains owed if the
+ADR 0010's prototype (not built; its continuation run remains owed now that the
 decision is to continue), the implementer's recommendation, labelled as such,
 and a `Decision` section left for the owner. Commit inventories, hashes,
 detailed benchmark procedures, and reproduction instructions move to
-appendices. Present it and stop for `OD-9`. If no answer comes, stop here;
-nothing is opened as a pull request.
+appendices. Present it and stop for `OD-9`; the owner answered on 2027-01-02
+(`D40`), so the note now records the decision and the assessments (`D41`) and
+marks the `Stop: E1` recommendation superseded (`D44`).
 
-Once the owner decides, record the decision string and the readings in the note
-and complete roadmap 2.2.3 with `mapsplice complete`, in one commit. Update
-`docs/design.md` §12 (the deferral sentence becomes a pointer to the result),
-`docs/users-guide.md` (the sentence that says the real integration baseline
-"starts at roadmap task 2.2.1" states where the result is, using no new fenced
-block), `docs/validation-notes/README.md` and `docs/repository-layout.md` (each
-says every note declares a marker; add that a gate-decision note is unmarked),
-and `docs/contents.md`. If the decision is `Stop: E1 ship nothing`, do not edit
-the later roadmap phases; record that roadmap 3.1.1's "unless 2.2.3 chose 'ship
-nothing'" clause now applies and leave restructuring to the owner. This is the
-third implementation pull request.
+Record the `OD-9` decision and the owner's four assessments in the note,
+complete roadmap 2.2.3 with `mapsplice complete`, and update the guides in one
+commit (`D44`). Update `docs/design.md` §12 (the deferral sentence becomes a
+pointer to the result), `docs/users-guide.md` (the sentence that says the real
+integration baseline "starts at roadmap task 2.2.1" states where the result is,
+using no new fenced block), `docs/validation-notes/README.md` and
+`docs/repository-layout.md` (each says every note declares a marker; add that a
+gate-decision note is unmarked), `docs/contents.md`, and ADR 0010 (an addendum
+recording the `Continue: provisional E3` decision and the six additional
+prototype requirements, `D42`). The owner's `OD-9` rationale makes equivalent
+diagnostic information an expected correctness property; the conflict with
+design §12's pass criterion is recorded for owner review (`D43`), and no gate
+text is weakened. Because the decision is not `Stop: E1`, the later roadmap
+phases stay; the next evidence is the `wireframe` second validation example
+(roadmap 3.1) and then the ADR 0010 prototype exercised against the real
+validation examples, with the `OD-9` additional requirements and revised
+evaluation criteria, proceeding through the existing roadmap gates in
+dependency order under its own ExecPlan (`D44`). This is the third
+implementation pull request.
 
 ## Milestones and plateaus
 
@@ -2890,3 +2998,10 @@ its message; no item is added, moved, or exported. Statelet gains no dependency.
   recorded as `OD-11` and `D39`, with the deviations re-measured at #249's head
   `2a64963` and with #251's staged review repair. No scope, API, or milestone
   changed.
+- 2027-01-02 (revision 6): owner answered `OD-9` as `G1` =
+  `Continue: provisional E3 (conventions and macros)`, rejecting the
+  implementer's `Stop: E1` recommendation and recording the four outstanding
+  assessments, six additional prototype requirements, the revised evaluation
+  criteria, and the next-decision evidence (`D40` to `D44`). `OD-9` is no
+  longer pending; the macro admission gates are retained and nothing is
+  published. `EP-M6` is completing the 2.2.3 decision record and roadmap 2.2.3.
