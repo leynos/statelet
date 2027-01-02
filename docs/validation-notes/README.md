@@ -81,3 +81,7 @@ A note's marker comment is its interface. It is what lets several unrelated
 decisions share one directory without one decision's notes failing another
 decision's checks. Adding a marker to a file is therefore a decision to have
 that file checked by the owning contract, and the file must satisfy it.
+
+A gate-decision note, such as `2.2.3-phase-2-exit.md`, is deliberately
+unmarked: no contract reads it, and it records a gate decision rather than a
+consumption or cost register.

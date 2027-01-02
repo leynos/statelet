@@ -210,3 +210,66 @@ it. The prototype has still not been built, the retained requirements (snapshot
 identity, non-interference, nested and filtered span isolation, the
 compile-time and binary-size gates, and `trybuild` diagnostics) are unchanged,
 and the publication gate at roadmap task 4.3.1 remains.
+
+### 2027-01-02: `G1` continues with provisional E3; prototype requirements extended
+
+The owner answered gate `G1` (`OD-9` in the 2.2 ExecPlan) on 2027-01-02 with
+`Continue: provisional E3 (conventions and macros)`, rejecting the implementer's
+`Stop: E1 ship nothing` recommendation. The decision authorizes the work
+needed to evaluate the proposed macro and retains every existing macro
+admission gate, including the publication gate at roadmap task 4.3.1; it does
+not authorize publication or waive a later admission criterion. The intended
+product is the declarative instrumentation API of `OD-10`; the runtime crate
+supplies the infrastructure needed to support that API, and its independent
+value remains a separate question.
+
+The owner extended the prototype acceptance criteria with six requirements
+(recorded as `D42` in the 2.2 ExecPlan and in the
+[2.2.3 Phase 2 exit note](../validation-notes/2.2.3-phase-2-exit.md)):
+
+1. Support borrowed and optional state projections whose effective types are
+   `T`, `&T`, `Option<T>`, and `Option<&T>` where `T: StateName`. An absent
+   state leaves `transition.state.before` unset; no placeholder state named
+   `None`, `Unknown`, or `Absent` is invented. The macro does not resolve Rust
+   types, and no separate expression language or attribute syntax is added for
+   optional state. A type-directed projection mechanism is investigated with
+   coherence, inference, borrowing, and trait-bound implications.
+2. Preserve borrowing and evaluation semantics. Observing the state must not
+   extend a borrow into the body, so the boundary can still mutate or replace
+   the containing object after the observation, including before an early
+   return. Temporary values, non-`Copy` state types, and expressions with
+   observable evaluation effects are tested; each expression is evaluated at
+   most once per required observation; disabled-span behaviour is documented;
+   no allocation, cloning, or formatting is added.
+3. Evaluate application-level state accessors (for example
+   `state = state.continuation_mode()`) and a free projection function,
+   counting their implementation and maintenance cost. The application owns the
+   meaning and location of its state, Statelet owns its observation, naming,
+   and recording, and Rust owns expression evaluation, borrowing, and type
+   checking.
+4. Demonstrate inherent outcome projection methods (for example
+   `SpanStateUpdate::outcome_label(&self) -> &'static str`) and free-function
+   projections. The generated code borrows the result for projection and
+   returns the original result unchanged, exercised by a non-`Copy`,
+   non-`Clone` return type. Exhaustiveness comes from Rust in the application's
+   projection, not from Statelet.
+5. Evaluate focused residual outcome recording such as
+   `statelet::outcome!(transition_span, "no_pending_prefix")` or
+   `transition_span.outcome("no_pending_prefix")`, preferring an ordinary
+   function where a macro adds no material benefit, retaining the explicit
+   transition-span association, and not reintroducing `Span::current()` where
+   it can misattribute an outcome.
+6. Record a possible future `#[derive(StateletOutcome)]` investigation
+   (`#[statelet(rename_all = "snake_case")]` and renamed variants). Do not
+   implement the derive now and do not make it a prerequisite.
+
+The comparison criteria are extended as recorded in `docs/design.md` §11.2. The
+owner's rationale treats equivalent diagnostic information across the
+handwritten, conventions, and macro forms as an expected correctness property,
+so the design §12 criterion that the macro show diagnostics or fields "not
+already available in a consistent form" is recorded for owner review with a
+proposed correction (`D43`); the gate is not weakened. The prototype has still
+not been built. The next evidence is the `wireframe` second validation example
+(roadmap 3.1) and then the compiling prototype exercised against the real
+validation examples, with the additional requirements and extended criteria
+above.

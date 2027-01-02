@@ -32,6 +32,11 @@ set.
   note](validation-notes/2.2.2-mdtablefix-continuation.md) records the
   conventions-only observation on `mdtablefix` continuation handling and
   reports the unmerged spike in its prose sections.
+- [2.2.3 Phase 2 exit
+  note](validation-notes/2.2.3-phase-2-exit.md) records the four-form
+  comparison, the revised-attribute mockup, the owner's assessments, and the
+  `G1` decision `Continue: provisional E3 (conventions and macros)`; it is an
+  unmarked gate-decision note.
 
 ## Execution plans
 
@@ -123,7 +128,8 @@ set.
   prototype](adrs/adr-0010-authorize-a-narrow-transition-attribute-prototype.md)
   authorizes an optional `#[statelet::transition]` prototype from the 2.2.1
   evidence without approving publication, the spike's merge, or any release
-  gate.
+  gate; its 2027-01-02 addendum records the `Continue: provisional E3` decision
+  and six additional prototype requirements.
 
 ## Observation integration proposals
 

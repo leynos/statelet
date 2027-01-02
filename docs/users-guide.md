@@ -238,6 +238,8 @@ and publication work remains evidence-gated.
 The example's vocabulary is `mdtablefix`-shaped but illustrative: it is not
 evidence from the real parser. The real integration baseline starts at
 [roadmap task 2.2.1](roadmap.md#22-apply-the-non-macro-baseline-to-mdtablefix).
+The Phase 2 exit decision (gate `G1`) and the comparison behind it are recorded
+in the [2.2.3 Phase 2 exit note](validation-notes/2.2.3-phase-2-exit.md).
 
 ## Quick start
 

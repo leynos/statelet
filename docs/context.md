@@ -82,9 +82,10 @@ overrides cover opaque shapes, and a contradictory override is a compile error.
 
 The candidate runtime helper trait `TransitionLabel` that turns a macro `state`
 or `event` expression into an optional low-cardinality label: `StateName`
-implementors use `state_name`, a literal `&'static str` stands for itself, and
-an `Option<&T>` maps over the same choice. It is a design candidate for roadmap
-task 4.1.2, not part of the current runtime API.
+implementors use `state_name` for effective types `T`, `&T`, `Option<T>`, and
+`Option<&T>` (an absent state leaves the field unset), and a literal
+`&'static str` stands for itself. It is a design candidate for roadmap task
+4.1.2, not part of the current runtime API.
 
 ### Non-macro baseline
 

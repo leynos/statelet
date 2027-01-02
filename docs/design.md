@@ -315,11 +315,17 @@ fn update_span_state(
 
 The optional arguments are:
 
-- `outcome = <projection>`: a path or closure called on a shared borrow of the
-  returned value to produce a `&'static str` label. It is the only way the
-  macro records `transition.outcome`; the macro never infers a domain outcome
-  from the return shape (ADR 0010). A function returning unit has no value to
-  project, so its outcome stays an explicit record (§7).
+- `outcome = <projection>`: an inherent method or free function path, or a
+  closure, called on a shared borrow of the returned value to produce a
+  `&'static str` label. The generated code borrows the result for the
+  projection and returns the original value unchanged; a non-`Copy`,
+  non-`Clone` return type must work. It is the only way the macro records
+  `transition.outcome`; the macro never infers a domain outcome from the return
+  shape (ADR 0010). A function returning unit has no value to project, so its
+  outcome stays an explicit record (§7). An application-side exhaustive match
+  over its own enum gives Rust's exhaustiveness checking; it is not a Statelet
+  guarantee, and a new variant without an updated projection fails to compile
+  in the application's projection, not in the macro.
 - `error = <projection>`: a path or closure called on a shared borrow of the
   returned error to produce a bounded category label. Without it the macro
   still declares `transition.error` for a supported fallible return, but
@@ -331,7 +337,7 @@ The optional arguments are:
 - `level = "trace"` (or `"debug"`, `"info"`, `"warn"`, `"error"`) or a path
   such as `tracing::Level::DEBUG`: overrides the default `TRACE` level.
 - `span = <ident>`: binds the boundary span handle to `<ident>` for explicit
-  late records through the companion `statelet::record!` helper (§7).
+  late records through the focused outcome-recording helper (§7).
 
 The defaults are chosen so ordinary applications never restate them: `TRACE`,
 the annotated function name, argument capture disabled (`skip_all`),
@@ -341,26 +347,44 @@ projection where a value can supply one. A reviewer can read the transition
 without mentally expanding the instrumentation.
 
 State and event label resolution is the one place that needs a small runtime
-helper. `state = self.mode` and `event = event` must accept a `StateName`
-implementor, a bare `&'static str` label, and the conditional-state expression
-`Option<&T>` that `apply_continuation_chunk` needs. The design therefore adds a
-candidate trait, `TransitionLabel`, with
-`fn transition_label(&self) -> Option<&'static str>` and four impls:
+helper. `state` must accept an expression with effective type `T`, `&T`,
+`Option<T>`, or `Option<&T>` where `T: StateName`: `T` records the state name
+without unnecessarily moving the value, `&T` records it through the reference,
+and the two `Option` forms record it only when present. An absent state leaves
+`transition.state.before` unset. The macro must not invent a state named `None`,
+`Unknown`, `Absent`, or an equivalent placeholder, and must preserve the
+difference from an application state whose legitimate name describes absence.
+The event expression likewise accepts a bare `&'static str` label, a
+low-cardinality label type, or an optional label.
 
-- `impl<T: StateName + ?Sized> TransitionLabel for T` returns
-  `Some(self.state_name())`;
-- `impl<T: StateName + ?Sized> TransitionLabel for Option<&T>` maps the same
-  function over the option;
-- `impl TransitionLabel for &'static str` and
-  `impl TransitionLabel for Option<&'static str>` return the literal or its
-  optional value;
-- a direct `impl TransitionLabel for EventType` returns its low-cardinality
-  class, where the event is not a `StateName`.
+The prototype investigates a type-directed projection mechanism so that
+generated Rust code handles these forms without the procedural macro resolving
+Rust types; coherence, inference, borrowing, and trait-bound implications are
+evaluated before selecting the implementation. No separate expression language
+or additional attribute syntax is introduced for optional state. A candidate
+runtime trait, `TransitionLabel`, offers
+`fn transition_label(&self) -> Option<&'static str>`; its impl set must cover
+the four state forms above and the event label forms without overlapping impls,
+which the prototype establishes. A `None` label records nothing, so a
+conditional state stays absent rather than guessed. `TransitionLabel` is a
+design candidate for the macro slice, not part of the current runtime API;
+roadmap task 4.1.2 evaluates it with the other macro requirements.
 
-A `None` label records nothing, so a conditional state stays absent rather than
-guessed. `TransitionLabel` is a design candidate for the macro slice, not part
-of the current runtime API; roadmap task 4.1.2 evaluates it with the other
-macro requirements.
+An application-level accessor is an ordinary state expression too:
+
+```rust
+#[statelet::transition(
+    state = state.continuation_mode(),
+    event = "continuation_line",
+    span = transition_span,
+)]
+```
+
+The boundary is that the application owns the meaning and location of its
+state, Statelet owns the observation, naming, and recording of that state, and
+Rust owns expression evaluation, borrowing, and type checking. The prototype
+compares the accessor with the inline projection and with a free projection
+function, counting the accessor's own support cost.
 
 ## 7. Macro expansion contract
 
@@ -374,6 +398,13 @@ The macro may:
   `infallible` overrides (§8);
 - evaluate configured state and event expressions once per required
   observation at the transition boundary;
+- preserve borrowing and evaluation semantics: observing the state must not
+  extend a borrow into the body, so a function can still borrow an optional
+  projection and then mutate or replace the containing object, including before
+  an early return; temporaries, non-`Copy` state types, and expressions with
+  observable evaluation effects are tested; and no allocation, cloning, or
+  formatting is added merely for the instrumentation. Disabled-span behaviour
+  is documented;
 - emit tracing fields when the `tracing` feature is enabled;
 - record the projected outcome or error when a projection is supplied;
 - preserve attributes that should remain on the function;
@@ -415,18 +446,24 @@ A unit-returning boundary, such as `apply_continuation_chunk` with several
 semantically distinct exit paths, cannot project its outcome from a return
 value. Its three early-return outcomes stay explicit records. With
 `span = transition_span`, the generated span handle is visible in the body, and
-the companion `statelet::record!` macro — a `macro_rules!` helper in the
-runtime crate, not a procedural macro — records a contracted field through that
-handle:
+a focused outcome-recording interface records the contracted field through that
+handle. The preferred form is an ordinary function or method on the bound
+handle where a macro adds no benefit:
 
 ```rust
-statelet::record!(transition_span, statelet::fields::TRANSITION_OUTCOME, "emitted_verbatim");
+transition_span.outcome("emitted_verbatim");
 ```
 
-The helper expands to a `Span::record` call on the bound handle. A record
-through that handle is a no-op when the subscriber disabled the boundary span,
-and never reaches an enclosing span; this is the mitigation for the filtered
-inner span fault in §9.1 and ADR 0008.
+An equivalent `statelet::outcome!(transition_span, "emitted_verbatim")` helper
+is under evaluation. Either form keeps the explicit association with the
+correct transition span and records `statelet::fields::TRANSITION_OUTCOME`
+without the developer naming the field. A record through the bound handle is a
+no-op when the subscriber disabled the boundary span, and never reaches an
+enclosing span; this is the mitigation for the filtered inner span fault in
+§9.1 and ADR 0008. Reliance on `Span::current()` is not reintroduced where it
+can attribute an outcome to the wrong transition. The remaining instrumentation
+is measured honestly, including any extra parameters passed through private
+helpers.
 
 Generated code must use absolute paths such as `::statelet::...` by default. If
 crate renaming support is needed, use `proc-macro-crate` rather than relying on
@@ -537,11 +574,11 @@ transition semantics.
 
 The macro's span handle is the supported way to record a late outcome from a
 body whose return value cannot supply one: `span = <ident>` makes the handle
-visible, and `statelet::record!` records through it. A record through
-`Span::current()` instead targets the nearest enabled span; when a subscriber
-filters out the boundary's own span, that record can land on an enclosing
-boundary that declares the same field, and the value is then not the boundary's
-own (§9.1, ADR 0008).
+visible, and the focused outcome-recording helper records `transition.outcome`
+through it (§7). A record through `Span::current()` instead targets the nearest
+enabled span; when a subscriber filters out the boundary's own span, that
+record can land on an enclosing boundary that declares the same field, and the
+value is then not the boundary's own (§9.1, ADR 0008).
 
 ## 10. Feature policy
 
@@ -656,6 +693,31 @@ consistent entry/exit logging, or reducing boilerplate enough that the
 annotated code is easier to review. If the baseline is the more honest result,
 the macro crate does not ship in v0.1.
 
+The owner's `OD-9` decision of 2027-01-02 (2.2 ExecPlan `D40`, `D43`) records
+that equivalent diagnostic information across the handwritten, conventions, and
+macro forms is an expected correctness property: Statelet does not need to add
+diagnostic information to justify its existence. The comparison therefore
+assesses the ergonomic and maintenance benefit separately from diagnostic
+equivalence, and the diagnostic-gain wording in §12's pass criteria is recorded
+for owner review rather than weakened here.
+
+The comparison measures or assesses, for each relevant implementation:
+developer-written instrumentation lines; instrumentation tokens where
+formatting affects line counts; repeated field declarations and outcome labels;
+application-specific supporting helpers; changes to production function
+signatures and bodies; explicit recording sites; instrumentation remaining
+inside application control flow; the number of locations to change for a policy
+change; the work to instrument an additional transition; the work when a new
+return path or outcome variant appears; omissions detected by the compiler,
+only by tests, or nowhere; the quality and location of diagnostics for
+incorrect macro usage; and how quickly a reviewer can identify the state,
+event, and outcome semantics without expanding generated code. One-off
+infrastructure costs are distinguished from recurring per-transition costs, and
+both small-scale adoption and the cumulative effect of several transitions are
+included without assuming a favourable adoption volume. The macro is compared
+directly with handwritten structured tracing as well as with the
+conventions-only implementation.
+
 ### 11.3 Compile-time diagnostics
 
 Use `trybuild` for macro misuse and compiler-output stability if the macro gate
@@ -696,7 +758,20 @@ Use pass tests for supported macro shapes:
   instrumentation;
 - `outcome =` as a path and as a closure, and `error =` as a path and as a
   closure;
-- `span = <ident>` with `statelet::record!` on a unit-returning boundary;
+- an inherent outcome projection method and a free function projection, with a
+  non-`Copy`, non-`Clone` return type borrowed for projection and returned
+  unchanged;
+- borrowed and optional state projections for `T`, `&T`, `Option<T>`, and
+  `Option<&T>`, with the absent case leaving `transition.state.before` unset;
+- an application-level state accessor expression and a free projection
+  function;
+- a function that borrows an optional state projection, then mutates or
+  replaces the containing object before an early return, plus a temporary state
+  expression and an expression with an observable evaluation effect evaluated
+  once;
+- `span = <ident>` with the focused outcome-recording helper
+  (`transition_span.outcome(...)` or `statelet::outcome!`) on a unit-returning
+  boundary;
 - generic functions only after a real example requires them;
 - tracing-enabled builds;
 - no-default-feature builds.
@@ -856,6 +931,22 @@ The macro spike passes only if all of these are true:
 - it beats the non-macro baseline by a stated margin;
 - it stays inside the compile-time and binary-size budget in §11.7.
 
+The pass criteria above are the adopted gate text. The owner's `OD-9` rationale
+of 2027-01-02 treats equivalent diagnostic information across the handwritten,
+conventions, and macro forms as an expected correctness property, so the
+diagnostic-gain criterion is in tension with that rationale; the conflict and
+the proposed correction (treat equivalent diagnostics as correctness
+preservation and assess ergonomic and maintenance benefit separately) are
+recorded for owner review in the 2.2 ExecPlan (`D43`) and the 2.2.3 note, and
+the gate text is not changed here.
+
+The ADR 0010 prototype additionally accepts the six requirements recorded in
+the ADR 0010 addendum of 2027-01-02 and the 2.2.3 note: borrowed and optional
+state projections; preserved borrowing and evaluation semantics;
+application-level state accessors; inherent outcome projection methods; focused
+residual outcome recording; and a recorded future `StateletOutcome` derive
+investigation. The comparison criteria are in §11.2.
+
 The spike fails if the most honest result is a local helper function or
 `tracing::instrument` annotation without `statelet`.
 
@@ -885,6 +976,19 @@ revision. Validation spikes in repositories this roadmap does not own follow
 [ADR 0009](adrs/adr-0009-record-the-unmerged-spike-rule-for-validation-evidence.md):
 an unmerged three-commit branch, and a note whose register describes what has
 landed rather than what the spike added.
+
+At roadmap task 2.2.3 the owner decided gate `G1` as
+`Continue: provisional E3 (conventions and macros)` on 2027-01-02 (2.2 ExecPlan
+`OD-9`, `D40`). The comparison, the revised-attribute mockup, and the owner's
+four assessments are recorded in the
+[2.2.3 Phase 2 exit note](validation-notes/2.2.3-phase-2-exit.md). The exit
+authorizes the work needed to evaluate the proposed macro and retains every
+macro admission gate; it does not publish the macro. The next evidence is the
+`wireframe` second validation example (roadmap 3.1) and then the ADR 0010
+prototype exercised against the real validation examples, with the six
+additional prototype requirements and the extended comparison criteria recorded
+in the 2.2.3 note and the ADR 0010 addendum of 2027-01-02. Roadmap 2.2.3 is
+complete.
 
 ## 13. Failure modes
 
@@ -967,10 +1071,18 @@ The implementation should resolve these before publishing v0.1:
   revised `outcome =` projection applies to the returned value, so a fallible
   boundary records no projected outcome on its `Err` path unless it records one
   explicitly.
-- Whether `TransitionLabel` and `statelet::record!` are accepted into the
-  runtime API, and whether a trait-impl boundary's explicit-record form needs a
-  further helper. Both are design candidates for roadmap task 4.1.2; the
-  runtime crate does not expose them now.
+- Whether `TransitionLabel` and the focused outcome-recording helper
+  (`transition_span.outcome(...)` or `statelet::outcome!`) are accepted into
+  the runtime API, and whether a trait-impl boundary's explicit-record form
+  needs a further helper. Both are design candidates for roadmap task 4.1.2;
+  the runtime crate does not expose them now.
+- Whether an outcome derive such as `#[derive(StateletOutcome)]` with
+  `#[statelet(rename_all = "snake_case")]` and renamed variants is worth
+  designing. This is a recorded possible future investigation (2.2 ExecPlan
+  `D42`), not implemented and not a prerequisite for the transition macro or
+  the current admission decision. Its questions include naming stability,
+  explicit overrides, payload-bearing variants, exhaustiveness, and the
+  consequences of renaming Rust identifiers.
 - Project licence, MSRV, and crates.io metadata.
 
 ## Appendix A. Comparison with `stateless`

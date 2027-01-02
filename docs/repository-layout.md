@@ -229,7 +229,8 @@ compact and omits build output such as `target/`.
   over the evidence predicates — generated properties, not named scenarios.
 - `docs/validation-notes/`: Holds the filled validation notes, one per task,
   named `<task>-<subject>.md`. Shared by decisions in Phases 2, 3, and 4; a
-  note declares which contract reads it with a marker comment.
+  note declares which contract reads it with a marker comment. A gate-decision
+  note, such as `2.2.3-phase-2-exit.md`, is unmarked and is read by no contract.
 - `docs/phase-2-validation-note-template.md`: The blank form a validation note
   is instantiated from. It is the schema ADR 0004's rule reads, not design
   material, and it is never edited to record an observation.

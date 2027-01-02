@@ -161,7 +161,7 @@ ships conventions only, or proceeds to a macro spike. See design.md §§11.1,
   - See design.md §§6.1 and 12.
   - See [the Phase 2 validation note
     template](phase-2-validation-note-template.md).
-- [ ] 2.2.3. Decide the Phase 2 exit.
+- [x] 2.2.3. Decide the Phase 2 exit.
   - Requires 2.2.1 and 2.2.2.
   - Compare plain `#[tracing::instrument]`, the conventions baseline, and the
     original code.
@@ -281,10 +281,16 @@ See design.md §§3.1, 4-7, and Appendix A.
     `level`, and `span`) as real Rust expressions and paths, not string
     literals or a string-based expression language. Apply the defaults of
     design §6.3, including the candidate `TransitionLabel` helper and the
-    companion `statelet::record!` helper, when their evidence justifies them.
+    focused outcome-recording helper, when their evidence justifies them.
+    Support borrowed and optional state projections (`T`, `&T`, `Option<T>`,
+    `Option<&T>`), application-level state accessors, inherent and free
+    outcome projections, and the preserved borrowing and evaluation semantics
+    of the ADR 0010 prototype requirements of 2027-01-02.
   - Success: diagnostics point at user-written expression tokens, and the
     common case is `state = ...` and `event = ...` only.
-  - See design.md §§6.3, 7, and 13.8.
+  - See design.md §§6.3, 7, and 13.8; the
+    [2.2.3 Phase 2 exit note](validation-notes/2.2.3-phase-2-exit.md) has the
+    additional prototype requirements.
 - [ ] 4.1.3. Implement fallibility inference and explicit overrides.
   - Requires 4.1.2.
   - Infer fallibility from visible `Result` shapes and `Infallible` error
