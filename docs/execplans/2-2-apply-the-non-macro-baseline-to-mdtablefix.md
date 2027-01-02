@@ -1377,16 +1377,19 @@ estimates here start from its actual figures, not its budgets.
 - D43. Decision: record, for owner review, the conflict between the owner's
   rationale that equivalent diagnostic information across the handwritten,
   conventions, and macro forms is an expected correctness property and the
-  design §12 Phase 2 pass criterion that the macro must show "diagnostics or
-  tracing fields show state, event, and outcome information that was not
-  already available in a consistent form" (with similar wording in
-  `docs/terms-of-reference.md` §7 and `docs/context.md`). The proposed
-  correction is to treat equivalent diagnostic information as correctness
-  preservation and to assess the ergonomic and maintenance benefit separately;
-  the gate text is not changed until the owner accepts the correction.
-  Rationale: the owner's instruction to identify the conflict and propose a
-  correction without silently weakening an existing gate. Date/Author:
-  2027-01-02, implementer, from the owner's `OD-9` rationale.
+  design §12 Phase 2 pass criterion that "diagnostics or tracing fields show
+  state, event, and outcome information that was not already available in a
+  consistent form". The wording in `docs/terms-of-reference.md` §7 ("whether
+  reviewability or diagnostics improved") and `docs/context.md` ("improves
+  reviewability or diagnostics") does not require information that was
+  unavailable before and is satisfied by the conventions or macro form; the
+  conflict is with the extra "not already available" condition in design §12
+  only. The proposed correction is to treat equivalent diagnostic information
+  as correctness preservation and to assess the ergonomic and maintenance
+  benefit separately; the gate text is not changed until the owner accepts the
+  correction. Rationale: the owner's instruction to identify the conflict and
+  propose a correction without silently weakening an existing gate.
+  Date/Author: 2027-01-02, implementer, from the owner's `OD-9` rationale.
 - D44. Decision: complete `EP-M6` as the Phase 2 exit record: record the
   `OD-9` decision and the four assessments in the 2.2.3 note (and the two
   pending readings in the 2.2.1 and 2.2.2 notes), mark the implementer's
