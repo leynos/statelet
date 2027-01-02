@@ -28,6 +28,10 @@ set.
   note](validation-notes/2.2.1-mdtablefix-processbuffer.md) records the
   conventions-only observation on `mdtablefix`, blocks on the unnamed upstream
   state, and reports the unmerged spike in its prose sections.
+- [2.2.2 continuation validation
+  note](validation-notes/2.2.2-mdtablefix-continuation.md) records the
+  conventions-only observation on `mdtablefix` continuation handling and
+  reports the unmerged spike in its prose sections.
 
 ## Execution plans
 

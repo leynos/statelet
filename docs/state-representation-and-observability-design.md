@@ -192,8 +192,11 @@ The macro must not infer an after-state universally. Consuming `self`, moving
 the state, errors after mutation, and early returns can make the original
 expression unavailable. Candidate mechanisms are:
 
-- an explicit `state_after(...)` expression;
-- documented re-evaluation of `state(...)` for supported mutable boundaries;
+- an explicit `state_after = <expression>` argument (under the 2026-12-26
+  candidate grammar; the call-style `state_after(...)` spelling below is the
+  proposed record's historical form);
+- documented re-evaluation of `state = <expression>` for supported mutable
+  boundaries;
 - an adapter over a project-owned return value; or
 - conventions-only support while macro support remains deferred.
 
@@ -202,10 +205,11 @@ semantics, borrow behaviour, and unsupported signatures.
 
 ### 4.3 Semantic event and outcome labels
 
-`event(...)` should name a stable operational class such as `line_kind`,
-`frame_kind`, or `ConnectionEvent::PeerClosed`. It should not capture a raw
-Markdown line, protocol frame, request identifier, or user payload by default.
-Raw capture would require a separate opt-in with redaction and size semantics.
+`event = <expression>` (the candidate grammar settled on 2026-12-26) should
+name a stable operational class such as `line_kind`, `frame_kind`, or
+`ConnectionEvent::PeerClosed`. It should not capture a raw Markdown line,
+protocol frame, request identifier, or user payload by default. Raw capture
+would require a separate opt-in with redaction and size semantics.
 
 Statelet should also preserve project-owned outcomes. A domain enum such as
 `TableTransition` or `AssemblyOutcome` can carry more useful language than
@@ -225,7 +229,7 @@ never raw errors, paths with parameters, identifiers, lines, or payloads.
 Every expression argument must state whether it is evaluated zero, one, or more
 times. Generated code should borrow for naming where possible and must not
 require domain state to be `Copy`. Examples should discourage side effects in
-`state(...)`, `state_after(...)`, and `event(...)`.
+`state = ...`, `state_after = ...`, and `event = ...`.
 
 The wrapper must preserve `?`, explicit `return`, fall-through expressions, and
 project error types. If after-state is enabled, tests must cover state changes,

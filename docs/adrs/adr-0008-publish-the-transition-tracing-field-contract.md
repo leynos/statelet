@@ -106,13 +106,13 @@ lists, and the exported constants stay in agreement.
 
 <!-- transition-fields:begin -->
 
-| Field                     | Meaning                                                    | Recorded when                                                  | Value rule                                                                                                                             |
-| ------------------------- | ---------------------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `transition.name`         | Stable label naming the transition boundary                | Always, when the span is created                               | A stable, low-cardinality label chosen by the application, usually the boundary's name                                                 |
-| `transition.state.before` | The label of the state observed on entry                   | When the boundary observes a state                             | A stable label; it should be the value `StateName::state_name` returns                                                                 |
-| `transition.event`        | Stable label describing the input the boundary handles     | When the boundary handles an input                             | A low-cardinality class of the input rather than the input itself; the form used by a future macro's `event(...)` argument is deferred |
-| `transition.outcome`      | Stable label of the result the boundary produced           | When the application has such a label for the completed call   | A stable, low-cardinality label chosen by the application, for example the variant of its own decision enum                            |
-| `transition.error`        | Bounded category of the error a fallible boundary returned | Only by a fallible boundary, and only when it returns an error | A stable, low-cardinality category, for example the variant label of the application's error enum; not arbitrary error text            |
+| Field                     | Meaning                                                    | Recorded when                                                  | Value rule                                                                                                                                                                                           |
+| ------------------------- | ---------------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `transition.name`         | Stable label naming the transition boundary                | Always, when the span is created                               | A stable, low-cardinality label chosen by the application, usually the boundary's name                                                                                                               |
+| `transition.state.before` | The label of the state observed on entry                   | When the boundary observes a state                             | A stable label; it should be the value `StateName::state_name` returns                                                                                                                               |
+| `transition.event`        | Stable label describing the input the boundary handles     | When the boundary handles an input                             | A low-cardinality class of the input rather than the input itself; the candidate macro takes `event = <expression>`, projected through `TransitionLabel` (`docs/design.md` §6.3, amended 2026-12-26) |
+| `transition.outcome`      | Stable label of the result the boundary produced           | When the application has such a label for the completed call   | A stable, low-cardinality label chosen by the application, for example the variant of its own decision enum                                                                                          |
+| `transition.error`        | Bounded category of the error a fallible boundary returned | Only by a fallible boundary, and only when it returns an error | A stable, low-cardinality category, for example the variant label of the application's error enum; not arbitrary error text                                                                          |
 
 <!-- transition-fields:end -->
 
@@ -242,10 +242,10 @@ OpenTelemetry span status, and no field in this contract does.
   validation notes of roadmap tasks 2.2.1 and 2.2.2 record which form
   `mdtablefix` used and whether the `{fields::X}` form hurt reviewability.
   Roadmap step 3.2 decides whether the constants stay before any release.
-- Whether the macro's `event(...)` argument records the expression itself or a
-  projected low-cardinality class. Design §14 records the question as deferred;
-  this contract recommends a class without forbidding the expression form
-  accepted in design §6.3 and ADR 0002.
+- Settled by the 2026-12-26 amendment: the candidate macro takes
+  `event = <expression>`, a real Rust expression projected through the proposed
+  `TransitionLabel` helper to a low-cardinality class (a bare `&'static str`
+  label stands for itself). The form is no longer deferred.
 - Whether `transition.outcome` is recorded on the error path. Proposed
   RFC 0001 settles it if accepted; until then consumers must not assume either
   way.
@@ -280,3 +280,22 @@ adds no framework surface and leaves ADR 0003's release decision untouched.
   (`error.type` follows the same low-cardinality practice).
 
 [otel-exceptions]: https://opentelemetry.io/docs/specs/semconv/exceptions/exceptions-spans/
+
+## Amendments
+
+### 2026-12-26: `transition.event` expression form settled by owner direction
+
+The owner's design direction of 2026-12-26 (recorded as `OD-10` in the 2.2
+ExecPlan) settles the form a future macro uses for the `transition.event`
+field. The provisional old rule — "the form used by a future macro's
+`event(...)` argument is deferred" — is replaced by: the candidate macro takes
+`event = <expression>` in conventional `key = expression` attribute syntax, and
+projects the expression through the proposed `TransitionLabel` helper (or a bare
+`&'static str` label) to a low-cardinality class. The design statement of the
+candidate API is `docs/design.md` §6.3.
+
+The same direction settles the related provisional default: for a supported
+fallible return the candidate macro declares `transition.error`, and records a
+bounded category only when an explicit `error = <projection>` is supplied. This
+changes no accepted rule: the five field names, their location on the boundary
+span, and the semantic-versioning rule are unchanged.

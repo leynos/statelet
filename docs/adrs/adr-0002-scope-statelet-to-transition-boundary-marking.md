@@ -64,8 +64,10 @@ The following reconnaissance examples test the boundary; they do not broaden it
 or decide that the optional macro should ship. They use the proposed surface
 from design §§6-9: an enum `StateName` derive returning stable labels,
 documented `transition.*` fields, and, only if it beats the baseline, an
-attribute whose `state(...)` and `event(...)` arguments are Rust expressions.
-None supplies a dispatcher, event enum, or transition table.
+attribute whose `state` and `event` arguments are Rust expressions (written
+`state = ...` and `event = ...` under the 2026-12-26 direction; see the
+addendum and `docs/design.md` §6.3). None supplies a dispatcher, event enum, or
+transition table.
 
 ### `mdtablefix`: conventions baseline
 
@@ -375,6 +377,18 @@ record from `docs/adr-002-transition-boundary-scope.md` to
 `docs/adrs/adr-0002-scope-statelet-to-transition-boundary-marking.md` and
 zero-padded the serial in its heading. The decision is unchanged; only the
 record's name and its cross-references follow the new pattern.
+
+### 2026-12-26: candidate attribute syntax follows the owner direction
+
+The owner's design direction of 2026-12-26 (recorded as `OD-10` in the 2.2
+ExecPlan) settles the candidate `#[statelet::transition]` grammar. The
+illustrative examples elsewhere in this record write `state(...)`, `event(...)`,
+`fallible`, and `tracing(level = ...)`; the active candidate is
+`state = <expression>`, `event = <expression>` with TRACE, function-name,
+`skip_all`, syntactic fallibility inference, and explicit `outcome =` or
+`error =` projection as defaults. The decision of this record — Statelet as a
+marker over application-owned state machines — is unchanged; the examples
+remain historical illustrations of the expression-token rule.
 
 [^1]: crates.io keyword API for `state-machine`, reporting 154 crates on
     2026-06-13: `https://crates.io/api/v1/keywords/state-machine`

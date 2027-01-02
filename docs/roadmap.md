@@ -152,7 +152,7 @@ ships conventions only, or proceeds to a macro spike. See design.md §§11.1,
   - See design.md §12.
   - See [the Phase 2 validation note
     template](phase-2-validation-note-template.md).
-- [ ] 2.2.2. Annotate `mdtablefix` continuation handling with the baseline.
+- [x] 2.2.2. Annotate `mdtablefix` continuation handling with the baseline.
   - Requires 2.2.1.
   - Cover continuation mode handling and at least one fallible or infallible
     transition boundary if the code exposes one naturally.
@@ -276,16 +276,23 @@ See design.md §§3.1, 4-7, and Appendix A.
   - See design.md §§4-5.
 - [ ] 4.1.2. Implement real-expression attribute parsing.
   - Requires 4.1.1.
-  - Parse `state(self.mode)` and `event(line)` as `syn::Expr`, not string
-    literals.
-  - Success: diagnostics point at user-written expression tokens.
+  - Parse the `key = expression` arguments of `#[statelet::transition]`
+    (`state = ...`, `event = ...`, and the optional `outcome`, `error`, `name`,
+    `level`, and `span`) as real Rust expressions and paths, not string
+    literals or a string-based expression language. Apply the defaults of
+    design §6.3, including the candidate `TransitionLabel` helper and the
+    companion `statelet::record!` helper, when their evidence justifies them.
+  - Success: diagnostics point at user-written expression tokens, and the
+    common case is `state = ...` and `event = ...` only.
   - See design.md §§6.3, 7, and 13.8.
-- [ ] 4.1.3. Implement descriptive fallibility handling.
+- [ ] 4.1.3. Implement fallibility inference and explicit overrides.
   - Requires 4.1.2.
-  - Inspect return syntax to decide whether `transition.error` can be emitted;
-    make `check_return` the only hard compile gate.
-  - Success: alias-blind cases omit unsupported fields unless the user opted
-    into `check_return`.
+  - Infer fallibility from visible `Result` shapes and `Infallible` error
+    types, omit automatic error instrumentation for opaque returns, and accept
+    `fallible`/`infallible` overrides; reject contradictory overrides with
+    spanned diagnostics. Do not add a `check_return` gate.
+  - Success: an explicit `fallible` override compiles with a `Result` alias,
+    and the documented limitations are covered by pass and compile-fail tests.
   - See design.md §§8 and 11.3.
 
 ### 4.2. Prove the macro gate under realistic and synthetic load
@@ -575,8 +582,10 @@ the adoption review retains the corresponding observation extension.
 
 - [ ] 6.5.1. Prototype explicit macro projections and target access.
   - Requires 4.1.3 and 6.3.4 adopting the relevant contracts.
-  - Keep automatic return inspection conservative; add explicit borrowing
-    projections for aliases and preserve caller-controlled context attachment.
+  - Keep automatic return inspection conservative; use the explicit `outcome =`
+    and `error =` projections, the `fallible`/`infallible` overrides, and the
+    `span =` handle for projections and late records that aliases or unit
+    returns need; preserve caller-controlled context attachment.
   - Success: expression spans remain useful, runtime paths support renamed
     dependencies, and no new result enum or broad trait bound is required.
 - [ ] 6.5.2. Repeat preservation and consumption tests against generated code.

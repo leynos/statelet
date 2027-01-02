@@ -58,6 +58,34 @@ The declared shape of a transition boundary, including how it identifies state,
 which event or input it handles, whether it is fallible, which outcome type it
 returns, and which observability fields it emits.
 
+### Transition attribute defaults
+
+The candidate `#[statelet::transition]` attribute takes `key = expression`
+arguments. `state` and `event` are required; `outcome`, `error`, `fallible`,
+`infallible`, `name`, `level`, and `span` are optional. Unless overridden, the
+level is `TRACE`, the transition name is the annotated function's identifier,
+argument capture is off (`skip_all`), state naming comes from `StateName`,
+fallibility is inferred from the visible return shape, and an outcome is
+recorded only from an explicit projection. The attribute does not exist yet;
+[design §6.3](design.md) is the active statement of the proposed API.
+
+### Fallibility inference
+
+The attribute's syntactic rule for deciding whether a boundary needs error
+instrumentation: a visible `Result<T, E>` (including `std` and `core` paths) is
+fallible unless its error type is `Infallible`; unit and ordinary non-`Result`
+returns are infallible; an opaque return such as an alias or generic parameter
+gets no automatic error instrumentation. Explicit `fallible` and `infallible`
+overrides cover opaque shapes, and a contradictory override is a compile error.
+
+### Transition label
+
+The candidate runtime helper trait `TransitionLabel` that turns a macro `state`
+or `event` expression into an optional low-cardinality label: `StateName`
+implementors use `state_name`, a literal `&'static str` stands for itself, and
+an `Option<&T>` maps over the same choice. It is a design candidate for roadmap
+task 4.1.2, not part of the current runtime API.
+
 ### Non-macro baseline
 
 The required first validation shape for `statelet`: documented conventions,

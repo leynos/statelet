@@ -125,8 +125,9 @@ beats the conventions baseline.
 
 ### 4.1. Settle after-state and expression semantics
 
-- [ ] 4.1.1. Choose explicit `state_after(...)`, safe state re-evaluation, an
-  outcome adapter, or deferral.
+- [ ] 4.1.1. Choose explicit `state_after = ...`, safe state re-evaluation, an
+  outcome adapter, or deferral (the candidate attribute grammar is the
+  `key = expression` form in `docs/design.md` §6.3).
 - [ ] 4.1.2. Document how often every expression argument is evaluated.
 - [ ] 4.1.3. Define after-state behaviour for success, errors before and after
   mutation, and early returns.

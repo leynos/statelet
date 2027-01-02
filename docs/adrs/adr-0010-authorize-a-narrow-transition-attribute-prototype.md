@@ -190,3 +190,23 @@ compete, and keeps the decision to ship it proportional to demonstrated value.
 - `mdtablefix` draft PR
   [#771](https://github.com/leynos/mdtablefix/pull/771) and issue
   [#772](https://github.com/leynos/mdtablefix/issues/772).
+
+## Addendum
+
+### 2026-12-26: owner settles candidate attribute ergonomics; prototype still not built
+
+The owner's design direction of 2026-12-26 (recorded as `OD-10` in the 2.2
+ExecPlan) settles the attribute grammar and fallibility surface left open under
+"Outstanding decisions": conventional `key = expression` syntax with required
+`state = <expr>` and `event = <expr>`, optional `outcome = <projection>`,
+`error = <projection>`, bare `fallible` or `infallible`, `name`, `level`, and
+`span = <ident>`; defaults are TRACE, the annotated function name, `skip_all`,
+syntactic fallibility inference, `StateName` state naming, automatic error
+instrumentation for supported fallible returns, and explicit outcome
+projection. The design is stated once in `docs/design.md` §§6.3, 7, and 8.
+
+This settles the requirements for the authorized prototype; it does not build
+it. The prototype has still not been built, the retained requirements (snapshot
+identity, non-interference, nested and filtered span isolation, the
+compile-time and binary-size gates, and `trybuild` diagnostics) are unchanged,
+and the publication gate at roadmap task 4.3.1 remains.
