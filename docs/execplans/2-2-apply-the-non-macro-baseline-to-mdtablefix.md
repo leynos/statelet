@@ -277,6 +277,9 @@ answered at `EP-M6`.
   does not waive the macro admission gate and does not authorize building or
   publishing `statelet-macros`; the `G1` decision remains `OD-9` (`D31` to
   `D36`).
+- `OD-11` (2027-01-02): the owner accepted the recorded budget exceptions
+  `D16`, `D18`, `D20`, `D30`, `D37`, and `D38`. The re-measured figures and the
+  PR #251 review repair covered by this acceptance are recorded in `D39`.
 
 Two further directions were given with those answers. The roadmap validation
 machinery must align with the structure `leynos/mapsplice` requires, without
@@ -519,7 +522,7 @@ estimates here start from its actual figures, not its budgets.
   audit recorded below).
 - [ ] `EP-M6` mockup and benchmark recorded; owner decision `OD-9` recorded;
   the 2.2.3 note and guides updated; roadmap 2.2.3 completed. The note is
-  prepared on branch `2-2-6-phase-2-exit-decision` at `b648a5a`, nothing
+  prepared on branch `2-2-6-phase-2-exit-decision` at `de6a0e7`, nothing
   opened, awaiting `OD-9`.
 - [x] (2026-12-26T10:00Z) Owner direction `OD-10` recorded in `D31` to `D36`,
   `## Owner decisions`, `## Illustration`, `EP-M6`, and this revision note. The
@@ -528,6 +531,10 @@ estimates here start from its actual figures, not its budgets.
   `docs/roadmap.md`, ADRs 0002/0007/0008/0010, the observability companion
   documents, and the 2.2.3 note. No proc macro, runtime API change, or
   dependency change is made.
+- [x] (2027-01-02T16:46Z) Owner accepted the recorded budget exceptions
+  `D16`, `D18`, `D20`, `D30`, `D37`, and `D38` (`OD-11`); the re-measured
+  figures and the PR #251 review repair are recorded in `D39`. The 2.2.3 note
+  is now at `de6a0e7` on branch `2-2-6-phase-2-exit-decision`.
 
 ## Surprises & discoveries
 
@@ -1275,6 +1282,27 @@ estimates here start from its actual figures, not its budgets.
   pass. Rejected: leaving the stale sentence, and re-exporting any new runtime
   helper (not done). Date/Author: 2026-12-26, implementer, from the owner
   direction's "one API" requirement.
+- D39. Decision: record the owner's acceptance of the budget exceptions
+  (`OD-11`) and re-measure the deviations at the current heads. On PR #249 at
+  `2a64963` against merge base `5c7ef43`, excluding ExecPlans: documentation is
+  952 churn lines across 12 files (2 over the 950-line limit; 486 lines over 11
+  files before the 466-line 2.2.2 note), code is 5 lines in `src/fields.rs`
+  (+2/−3, the `D38` rustdoc edit; the tolerance expects zero), configuration is
+  4 lines over 2 files (`D20`), and there are 15 distinct non-ExecPlan files (1
+  over the 14-file limit, the fifteenth being `src/fields.rs`). `D37`'s "969
+  churn lines" was the total of documentation and configuration at `19faf92`;
+  the documentation portion was 965 there and is 952 at `2a64963`. On PR #251,
+  the `D30` code churn was 171 lines at `7f82e90`; the review repair staged for
+  the CodeRabbit Property/Proof finding adds
+  `tests/v0_1_exit_register_contract/support/property_tests.rs` (96 lines) and
+  related edits, taking code churn to 268 lines across 5 files (16
+  documentation lines, 0 configuration). The owner accepted the recorded
+  exceptions, and the staged repair extends the same `D30` code-churn
+  deviation. Rationale: the assessment reads the current measured figures, and
+  the owner's disposition closes the open escalation items. Rejected: leaving
+  the recorded counts stale after later commits, and trimming documentation or
+  tests to meet limits the owner waived. Date/Author: 2027-01-02, implementer,
+  from the owner's instruction and a re-measurement.
 
 ## Outcomes & retrospective
 
@@ -2858,3 +2886,7 @@ its message; no item is added, moved, or exported. Statelet gains no dependency.
   note around a four-form comparison and explicit-outcome approaches. The macro
   admission gate is unchanged: no proc macro is built, `statelet-macros` does
   not exist, and `G1` remains `OD-9`.
+- 2027-01-02 (revision 5): the owner's acceptance of the budget exceptions is
+  recorded as `OD-11` and `D39`, with the deviations re-measured at #249's head
+  `2a64963` and with #251's staged review repair. No scope, API, or milestone
+  changed.
